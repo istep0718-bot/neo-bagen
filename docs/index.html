@@ -32,7 +32,7 @@ footer{text-align:center;color:var(--gray);font-size:11px;letter-spacing:.3em;pa
 <section class="panel wide"><div class="label">TODAY — 本日のおすすめ</div><div id="today"><p>読み込み中…</p></div></section>
 <section class="panel wide"><div class="label">RESULTS — 本日の結果</div><div id="results"><p>読み込み中…</p></div></section>
 <section class="panel wide"><div class="label">ROI PULSE — 回収率の心電図</div><canvas id="ecg" height="240"></canvas>
-<p>馬玄の鼓動。中央芝22.3%の静止から、市場ベース97.4%のスパイク、そして100%超へ。タップで爆発します。</p></section>
+<p>馬玄の鼓動。中央芝22.3%の静止から、市場ベース97.4%のスパイク、そして100%超へ（100%超は目標軌道）。タップで爆発します。</p></section>
 <section class="panel half"><div class="label">Market Base ROI</div><div class="num" data-n="97.4">0<small>%</small></div><p>中央芝・市場ベース参考（154R）</p></section>
 <section class="panel half"><div class="label">Axis Top-3</div><div class="num" data-n="87.1">0<small>%</small></div><p>A型厳選枠の軸3着内率</p></section>
 <section class="panel"><div class="label">Funabashi Dirt</div><div class="num" data-n="102.5">0<small>%</small></div><p>船橋ダート回収率</p></section>
@@ -67,7 +67,7 @@ document.querySelectorAll('[data-n]').forEach(el=>{const target=+el.dataset.n,t0
 if(k<1)requestAnimationFrame(f);})(t0);});
 // ECG chart
 const ec=document.getElementById('ecg'),ex=ec.getContext('2d');
-const pts=[22.3,24,20,71,68,75,97.4,95,99,102,100,104];
+const pts=[22.3,24,20,71,68,75,97.4,95,99];
 function drawECG(t){const w=ec.width=ec.clientWidth*2,h=ec.height=480;ex.clearRect(0,0,w,h);
 ex.strokeStyle='rgba(255,255,255,.08)';for(let i=1;i<6;i++){ex.beginPath();ex.moveTo(0,h*i/6);ex.lineTo(w,h*i/6);ex.stroke();}
 const y100=h-60-(100/120)*(h-120);
@@ -94,7 +94,7 @@ fetch('https://istep0718-bot.github.io/bagen-keiba/data.json').then(r=>r.json())
   <div style="font-size:20px;font-weight:700;margin:6px 0">${r.name||''} <span style="color:#94A3B8;font-size:14px">${r.surface||''}${r.distance_m||''}m</span></div>
   <p>${h.map(x=>`◎${x.horse_no} ${x.horse||x.name}`).join('　')}</p>
   <p style="font-family:'JetBrains Mono';font-size:13px;color:#FDE68A">${t}</p></div>`;};
- const rec=races.filter(r=>r.race_grade==='超おすすめ'||r.race_grade==='注目レース');
+ const rec=races.filter(r=>!r.settlement_complete&&(r.race_grade==='超おすすめ'||r.race_grade==='注目レース')).sort((a,b)=>(b.race_grade==='超おすすめ')-(a.race_grade==='超おすすめ')||String(a.post_time).localeCompare(String(b.post_time))).slice(0,8);
  document.getElementById('today').innerHTML=rec.length?rec.map(card).join(''):'<p>本日のおすすめはありません。</p>';
  const done=races.filter(r=>r.settlement_complete);
  document.getElementById('results').innerHTML=done.length?done.map(r=>{
@@ -103,7 +103,7 @@ fetch('https://istep0718-bot.github.io/bagen-keiba/data.json').then(r=>r.json())
   const win=ret>cost;
   return `<div style="display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid rgba(255,255,255,.1);padding:12px 2px">
   <span><b>${r.course} ${r.race_no}R</b> ${r.name||''}<br><span style="color:#94A3B8">着順 ${(r.result_finishes||[]).slice(0,3).join('-')}</span></span>
-  <span style="font-family:'JetBrains Mono';color:${win?'#F59E0B':'#94A3B8'};font-size:18px">${win?'的中':'—'} ${ret.toLocaleString()}円</span></div>`;}).join('')
+  <span style="font-family:'JetBrains Mono';color:${win?'#F59E0B':'#94A3B8'};font-size:18px">${ret===0?'外れ':win?'的中プラス':'的中トリガミ'} ${ret.toLocaleString()}円</span></div>`;}).join('')
   :'<p>確定した結果はまだありません。</p>';
 }).catch(()=>{document.getElementById('today').innerHTML='<p>データ取得に失敗しました。</p>';});
 </script></body></html>
