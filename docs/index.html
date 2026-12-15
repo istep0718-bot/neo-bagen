@@ -33,10 +33,10 @@ footer{text-align:center;color:var(--gray);font-size:11px;letter-spacing:.3em;pa
 <section class="panel wide"><div class="label">SELECTED RESULTS — 厳選レースの結果</div><div id="selresults"><p>読み込み中…</p></div><div class="label" style="margin-top:28px">OTHER RESULTS — 厳選以外の全レース結果</div><div id="results"><p>読み込み中…</p></div></section>
 <section class="panel wide"><div class="label">ROI PULSE — 回収率の心電図</div><canvas id="ecg" height="240"></canvas>
 <p>馬玄の鼓動。中央芝22.3%の静止から、市場ベース97.4%のスパイク、そして100%超へ（100%超は目標軌道）。タップで爆発します。</p></section>
-<section class="panel half"><div class="label">Market Base ROI</div><div class="num" data-n="97.4">0<small>%</small></div><p>中央芝・市場ベース参考（154R）</p></section>
-<section class="panel half"><div class="label">Axis Top-3</div><div class="num" data-n="87.1">0<small>%</small></div><p>A型厳選枠の軸3着内率</p></section>
-<section class="panel"><div class="label">Funabashi Dirt</div><div class="num" data-n="102.5">0<small>%</small></div><p>船橋ダート回収率</p></section>
-<section class="panel"><div class="label">Obihiro</div><div class="num" data-n="93.4">0<small>%</small></div><p>帯広回収率</p></section>
+<section class="panel half"><div class="label">Market Base ROI</div><div class="num" id="num-market" data-n="97.4">0<small>%</small></div><p>中央芝・市場ベース参考（154R）</p></section>
+<section class="panel half"><div class="label">Axis Top-3</div><div class="num" id="num-axis" data-n="87.1">0<small>%</small></div><p>A型厳選枠の軸3着内率</p></section>
+<section class="panel"><div class="label">Funabashi Dirt</div><div class="num" id="num-funabashi" data-n="102.5">0<small>%</small></div><p>船橋ダート回収率</p></section>
+<section class="panel"><div class="label">Obihiro</div><div class="num" id="num-obihiro" data-n="93.4">0<small>%</small></div><p>帯広回収率</p></section>
 <section class="panel half"><div class="label">Versus Fukurai Ema</div><p>同一レース対決・直近24R<br><b style="font-family:'JetBrains Mono'">NEO 49.1% / EMA 31.4%</b></p></section>
 <section class="panel half"><div class="label">Target</div><div class="num">100<small>%+</small></div><p>300R単位で回収率100%超。全記録公開。</p></section>
 </main><footer>NEO BAGEN — 2027 常勝体制へ</footer>
@@ -67,7 +67,7 @@ document.querySelectorAll('[data-n]').forEach(el=>{const target=+el.dataset.n,t0
 if(k<1)requestAnimationFrame(f);})(t0);});
 // ECG chart
 const ec=document.getElementById('ecg'),ex=ec.getContext('2d');
-const pts=[22.3,24,20,71,68,75,97.4,95,99];
+let pts=[22.3,71,97.4];fetch('https://istep0718-bot.github.io/bagen-keiba/data.json').then(r=>r.json()).then(d=>{let c=0,ret=0;const arr=[];(d.races||[]).filter(r=>r.settlement_complete).forEach(r=>{c+=(r.tickets&&r.tickets[0]&&r.tickets[0].cost_yen)||0;ret+=(r.settled_lines||[]).reduce((a,l)=>a+(l.return_yen||0),0);if(c)arr.push(Math.round(ret/c*1000)/10);});if(arr.length>2){pts=arr;requestAnimationFrame(drawECG);}}).catch(()=>{});
 function drawECG(t){const w=ec.width=ec.clientWidth*2,h=ec.height=480;ex.clearRect(0,0,w,h);
 ex.strokeStyle='rgba(255,255,255,.08)';for(let i=1;i<6;i++){ex.beginPath();ex.moveTo(0,h*i/6);ex.lineTo(w,h*i/6);ex.stroke();}
 const y100=h-60-(100/120)*(h-120);
@@ -115,4 +115,12 @@ fetch('https://istep0718-bot.github.io/bagen-keiba/data.json').then(r=>r.json())
  document.getElementById('selresults').innerHTML=summary(selDone)+(selDone.length?selDone.map(row).join(''):'<p>厳選レースの確定結果はまだありません。</p>');
  document.getElementById('results').innerHTML=summary(otherDone)+(otherDone.length?otherDone.map(row).join(''):'<p>厳選以外の確定結果はまだありません。</p>');
 }).catch(()=>{document.getElementById('today').innerHTML='<p>データ取得に失敗しました。</p>';});
+
+// live numbers
+fetch('https://istep0718-bot.github.io/bagen-keiba/weekly_summary.json').then(r=>r.json()).then(w=>{
+ const set=(id,v)=>{const e=document.getElementById(id);if(e&&v!=null)e.innerHTML=v.toFixed(1)+'<small>%</small>';};
+ set('num-market',w.totals&&w.totals.roi_pct);
+ const bar=document.querySelector('.bar');
+ if(bar&&w.settled_races)bar.innerHTML=`SYSTEM <b>ACTIVE</b> // TRACKED ${w.settled_races.toLocaleString()} RACES // ROI ${(w.totals.roi_pct).toFixed(1)}% // MODE DUAL-LAYER ENGINE`;
+}).catch(()=>{});
 </script></body></html>
