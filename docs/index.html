@@ -35,8 +35,8 @@ footer{text-align:center;color:var(--gray);font-size:11px;letter-spacing:.3em;pa
 <p>厳選6レースだけの鼓動。確定するたびに波形が変わります。タップで再生。</p></section>
 <section class="panel half"><div class="label">NEXT TARGET — 次走ロックオン</div><div id="nextrace"><p>読み込み中…</p></div></section>
 <section class="panel half"><div class="label">RECENT PULSE — 直近確定</div><div id="pulse"><p>読み込み中…</p></div></section>
-<section class="panel half"><div class="label">A型コア精度</div><div class="num" id="num-axis" data-n="87.1">0<small>%</small></div><p>A型厳選枠の軸3着内率（目標85%）</p></section>
-<section class="panel half"><div class="label">VS 福来エマ（直近24R）</div><p style="font-family:'JetBrains Mono';font-size:20px">NEO 49.1% <span style="color:#F59E0B">━━━</span> EMA 31.4%</p><p>同一レース対決・回収率</p></section>
+<section class="panel half"><div class="label">A型コア精度</div><div class="num" id="num-axis" data-n="87.1">0<small>%</small></div><p>A型厳選枠の軸3着内率（目標85%・検証371Rの固定値）</p></section>
+<section class="panel half"><div class="label">VS 福来エマ（直近24R）</div><p style="font-family:'JetBrains Mono';font-size:20px">NEO 49.1% <span style="color:#F59E0B">━━━</span> EMA 31.4%</p><p>同一レース対決・回収率（直近24Rの固定スナップショット）</p></section>
 </main><footer>NEO BAGEN — 2027 常勝体制へ</footer>
 <script>
 // supernova on load + tap
@@ -65,7 +65,7 @@ document.querySelectorAll('[data-n]').forEach(el=>{const target=+el.dataset.n,t0
 if(k<1)requestAnimationFrame(f);})(t0);});
 // ECG chart
 const ec=document.getElementById('ecg'),ex=ec.getContext('2d');
-let pts=[22.3,71,97.4];fetch('https://istep0718-bot.github.io/bagen-keiba/data.json').then(r=>r.json()).then(d=>{let c=0,ret=0;const arr=[];(()=>{const all=d.races||[];const gp=r=>{const h=(r.horses||[]).slice().sort((a,b)=>(a.rank||99)-(b.rank||99));return h.length>1?(h[0].score||0)-(h[1].score||0):0;};
+let pts=[22.3,71,97.4];const DATA=fetch('https://istep0718-bot.github.io/bagen-keiba/data.json').then(r=>r.json());DATA.then(r=>r.json()).then(d=>{let c=0,ret=0;const arr=[];(()=>{const all=d.races||[];const gp=r=>{const h=(r.horses||[]).slice().sort((a,b)=>(a.rank||99)-(b.rank||99));return h.length>1?(h[0].score||0)-(h[1].score||0):0;};
 const sel=new Set(all.filter(r=>r.race_grade==='超おすすめ'||r.race_grade==='注目レース').sort((a,b)=>(b.race_grade==='超おすすめ')-(a.race_grade==='超おすすめ')||gp(b)-gp(a)).slice(0,6).map(r=>r.id));
 return all.filter(r=>r.settlement_complete&&sel.has(r.id));})().forEach(r=>{c+=(r.tickets&&r.tickets[0]&&r.tickets[0].cost_yen)||0;ret+=(r.settled_lines||[]).reduce((a,l)=>a+(l.return_yen||0),0);if(c)arr.push(Math.round(ret/c*1000)/10);});if(arr.length>2){pts=arr;requestAnimationFrame(drawECG);}}).catch(()=>{});
 function drawECG(t){const w=ec.width=ec.clientWidth*2,h=ec.height=480;ex.clearRect(0,0,w,h);
@@ -84,7 +84,7 @@ if(prog<1)requestAnimationFrame(drawECG);}
 requestAnimationFrame(drawECG);
 ec.addEventListener('pointerdown',()=>requestAnimationFrame(drawECG));
 
-fetch('https://istep0718-bot.github.io/bagen-keiba/data.json').then(r=>r.json()).then(d=>{
+DATA.then(d=>{
  const races=d.races||[];
  const card=r=>{const h=(r.horses||[]).slice().sort((a,b)=>(a.rank||99)-(b.rank||99)).slice(0,4);
   const t=(r.tickets&&r.tickets[0]&&r.tickets[0].lines||[]).join(' / ');
@@ -125,9 +125,9 @@ fetch('https://istep0718-bot.github.io/bagen-keiba/weekly_summary.json').then(r=
 }).catch(()=>{});
 
 // next race + pulse
-fetch('https://istep0718-bot.github.io/bagen-keiba/data.json').then(r=>r.json()).then(d=>{
- const now=new Date();const races=d.races||[];
- const upcoming=races.filter(r=>!r.settlement_complete&&r.post_time).sort((a,b)=>String(a.post_time).localeCompare(String(b.post_time)))[0];
+DATA.then(d=>{
+ const races=d.races||[];
+ const upcoming=races.filter(r=>{if(r.settlement_complete||!r.post_time)return false;const[h,m]=r.post_time.split(':').map(Number);const t=new Date();t.setHours(h,m,0,0);return t>new Date();}).sort((a,b)=>String(a.post_time).localeCompare(String(b.post_time)))[0];
  const el=document.getElementById('nextrace');
  if(upcoming){const[h,m]=upcoming.post_time.split(':').map(Number);
   const tick=()=>{const t=new Date();t.setHours(h,m,0,0);let diff=Math.max(0,Math.floor((t-new Date())/1000));
@@ -139,6 +139,6 @@ fetch('https://istep0718-bot.github.io/bagen-keiba/data.json').then(r=>r.json())
  document.getElementById('pulse').innerHTML='<p style="font-size:24px;letter-spacing:6px">'+done.map(r=>{
   const ret=(r.settled_lines||[]).reduce((a,l)=>a+(l.return_yen||0),0);
   const cost=(r.tickets&&r.tickets[0]&&r.tickets[0].cost_yen)||0;
-  return `<span style="color:${ret>cost?'#F59E0B':ret>0?'#38BDF8':'#475569'}">●</span>`;}).join('')+'</p><p>金=的中プラス　青=的中トリガミ　灰=外れ</p>';
+  return `<span style="color:${ret>cost?'#F59E0B':ret>0?'#38BDF8':'#475569'}">●</span>`;}).join('')+'</p><p>金=的中プラス　青=的中トリガミ　灰=外れ</p>'+(()=>{let c=0,ret=0;done.forEach(r=>{c+=(r.tickets&&r.tickets[0]&&r.tickets[0].cost_yen)||0;ret+=(r.settled_lines||[]).reduce((a,l)=>a+(l.return_yen||0),0);});let streak=0;for(let i=done.length-1;i>=0;i--){const r=done[i];const rt=(r.settled_lines||[]).reduce((a,l)=>a+(l.return_yen||0),0);const cs=(r.tickets&&r.tickets[0]&&r.tickets[0].cost_yen)||0;if(rt>cs){if(streak<0)break;streak++;}else{if(streak>0)break;streak--;}}return done.length?`<p style="font-family:'JetBrains Mono';color:#FDE68A">直近${done.length}R 回収率${c?(ret/c*100).toFixed(1):'—'}% / ${streak>0?streak+'連勝':streak<0?(-streak)+'連敗':'—'}</p>`:'';})();
 }).catch(()=>{});
 </script></body></html>
