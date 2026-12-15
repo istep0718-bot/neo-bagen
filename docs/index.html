@@ -27,4 +27,30 @@ footer{text-align:center;color:#6f7fb8;padding:0 20px 44px;font-size:12px;letter
 <section class="card"><h2>場別適性</h2><p>船橋ダート102.5%、帯広93.4%、高知92.7%。強い場は厚く、弱い場は見送る。園田・高知・笠松の外枠、水沢の内枠を常時監視。</p></section>
 <section class="card"><h2>対決</h2><p>楽天AI「福来エマ」と同一レース・同一予算の回収率で対決。直近24Rは馬玄49.1% vs 31.4%。</p></section>
 <section class="card"><h2>目標</h2><div class="num">100<small>%超</small></div><p class="pulse">300レース単位で回収率100%超。全記録公開、数字のごまかしなし。</p></section>
-</main><footer>NEO BAGEN — 2027 常勝体制へ</footer></body></html>
+<section class="card" style="grid-column:1/-1"><h2>回収率グラフ</h2><canvas id="roi" height="220" style="width:100%"></canvas><p>中央芝22.3% → 市場ベース97.4% → 目標100%超。宇宙の彼方へ。</p></section>
+<section class="card" style="grid-column:1/-1"><h2>コスモ爆発</h2><canvas id="cosmos" height="260" style="width:100%"></canvas><p>投資のエネルギーが、勝ちの光へ変わる瞬間。</p></section>
+</main>
+<script>
+const c=document.getElementById('roi'),x=c.getContext('2d');
+function drawROI(t){const w=c.width=c.clientWidth*2,h=c.height=440;x.clearRect(0,0,w,h);
+const data=[['中央芝',22.3,'#ff2fb3'],['全体',71,'#7c6cff'],['市場ベース',97.4,'#00e5ff'],['目標',100,'#ffe95e']];
+x.strokeStyle='rgba(160,200,255,.35)';x.beginPath();const y100=h-40-(100/120)*(h-90);x.moveTo(30,y100);x.lineTo(w-30,y100);x.stroke();
+data.forEach((d,i)=>{const bw=w/7,bx=60+i*(w-120)/4,bh=(d[1]/120)*(h-90)*Math.min(1,t/900+i*.15);
+const g=x.createLinearGradient(0,h-40-bh,0,h-40);g.addColorStop(0,d[2]);g.addColorStop(1,'rgba(0,0,0,0)');
+x.fillStyle=g;x.shadowColor=d[2];x.shadowBlur=28;x.fillRect(bx,h-40-bh,bw,bh);x.shadowBlur=0;
+x.fillStyle='#fff';x.font='bold 30px sans-serif';x.textAlign='center';x.fillText(d[1]+'%',bx+bw/2,h-55-bh);
+x.fillStyle='#9fd8ff';x.font='24px sans-serif';x.fillText(d[0],bx+bw/2,h-8);});
+if(t<1600)requestAnimationFrame(drawROI);}
+requestAnimationFrame(drawROI);
+const k=document.getElementById('cosmos'),kx=k.getContext('2d');let parts=[];
+function boom(){const w=k.width=k.clientWidth*2,h=k.height=520;parts=[];
+for(let i=0;i<340;i++){const a=Math.random()*Math.PI*2,sp=Math.random()*7+1;
+parts.push({x:w/2,y:h/2,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r:Math.random()*3+1,
+c:['#00e5ff','#ff2fb3','#ffe95e','#7c6cff','#fff'][i%5],life:1});}
+(function anim(){kx.fillStyle='rgba(4,6,15,.22)';kx.fillRect(0,0,w,h);
+parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vx*=.985;p.vy*=.985;p.life-=.006;
+kx.globalAlpha=Math.max(p.life,0);kx.fillStyle=p.c;kx.shadowColor=p.c;kx.shadowBlur=16;
+kx.beginPath();kx.arc(p.x,p.y,p.r,0,7);kx.fill();});
+kx.globalAlpha=1;if(parts.some(p=>p.life>0))requestAnimationFrame(anim);else setTimeout(boom,900);})();}
+boom();
+</script><footer>NEO BAGEN — 2027 常勝体制へ</footer></body></html>
