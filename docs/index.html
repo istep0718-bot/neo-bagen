@@ -67,14 +67,14 @@ if(k<1)requestAnimationFrame(f);})(t0);});
 const ec=document.getElementById('ecg'),ex=ec.getContext('2d');
 let pts=[22.3,71,97.4];const DATA=fetch('https://istep0718-bot.github.io/bagen-keiba/data.json').then(r=>r.json());DATA.then(r=>r.json()).then(d=>{let c=0,ret=0;const arr=[];(()=>{const all=d.races||[];const gp=r=>{const h=(r.horses||[]).slice().sort((a,b)=>(a.rank||99)-(b.rank||99));return h.length>1?(h[0].score||0)-(h[1].score||0):0;};
 const sel=new Set(all.filter(r=>r.race_grade==='超おすすめ'||r.race_grade==='注目レース').sort((a,b)=>(b.race_grade==='超おすすめ')-(a.race_grade==='超おすすめ')||gp(b)-gp(a)).slice(0,6).map(r=>r.id));
-return all.filter(r=>r.settlement_complete&&sel.has(r.id));})().forEach(r=>{c+=(r.tickets&&r.tickets[0]&&r.tickets[0].cost_yen)||0;ret+=(r.settled_lines||[]).reduce((a,l)=>a+(l.return_yen||0),0);if(c)arr.push(Math.round(ret/c*1000)/10);});if(arr.length>2){pts=arr;requestAnimationFrame(drawECG);}}).catch(()=>{});
+return all.filter(r=>r.settlement_complete&&sel.has(r.id));})().forEach(r=>{c+=(r.tickets&&r.tickets[0]&&r.tickets[0].cost_yen)||0;ret+=(r.settled_lines||[]).reduce((a,l)=>a+(l.return_yen||0),0);if(c)arr.push(Math.round(ret/c*1000)/10);});if(arr.length>0){pts=arr;requestAnimationFrame(drawECG);}}).catch(()=>{});
 function drawECG(t){const w=ec.width=ec.clientWidth*2,h=ec.height=480;ex.clearRect(0,0,w,h);
 ex.strokeStyle='rgba(255,255,255,.08)';for(let i=1;i<6;i++){ex.beginPath();ex.moveTo(0,h*i/6);ex.lineTo(w,h*i/6);ex.stroke();}
-const y100=h-60-(100/120)*(h-120);
+const maxV=Math.max(120,...pts)*1.1;const y100=h-60-(100/maxV)*(h-120);
 ex.strokeStyle='rgba(245,158,11,.7)';ex.setLineDash([8,8]);ex.beginPath();ex.moveTo(0,y100);ex.lineTo(w,y100);ex.stroke();ex.setLineDash([]);
 ex.fillStyle='#F59E0B';ex.font='24px JetBrains Mono';ex.fillText('100%',14,y100-12);
 const prog=Math.min(t/1400,1),n=Math.max(2,Math.floor(pts.length*prog));
-const X=i=>40+i*(w-80)/(pts.length-1),Y=v=>h-60-(v/120)*(h-120);
+const X=i=>40+i*(w-80)/Math.max(1,pts.length-1),Y=v=>h-60-(v/maxV)*(h-120);
 ex.beginPath();for(let i=0;i<n;i++){const px=X(i),py=Y(pts[i]);
 if(i===0)ex.moveTo(px,py);else{const mx=(px+X(i-1))/2;ex.lineTo(mx,Y(pts[i-1]));ex.lineTo(mx,py);ex.lineTo(px,py);}}
 ex.strokeStyle='#38BDF8';ex.lineWidth=4;ex.shadowColor='#38BDF8';ex.shadowBlur=18;ex.stroke();ex.shadowBlur=0;
