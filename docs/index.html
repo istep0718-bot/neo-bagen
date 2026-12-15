@@ -1,56 +1,84 @@
 <!doctype html><html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NEO BAGEN — 未来型競馬予測</title>
+<title>NEO BAGEN — COSMIC TELEMETRY</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&family=JetBrains+Mono:wght@500;800&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#04060f;color:#eaf2ff;font-family:"Hiragino Kaku Gothic ProN",sans-serif;overflow-x:hidden}
-.bg{position:fixed;inset:0;background:radial-gradient(60% 50% at 20% 10%,rgba(0,229,255,.25),transparent),radial-gradient(50% 40% at 85% 20%,rgba(255,0,170,.22),transparent),radial-gradient(70% 60% at 50% 110%,rgba(90,60,255,.35),transparent);z-index:-2}
-.grid{position:fixed;inset:0;background:linear-gradient(rgba(120,180,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(120,180,255,.07) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(#000 30%,transparent);z-index:-1}
-header{padding:64px 20px 24px;text-align:center}
-.logo{font-size:clamp(44px,11vw,96px);font-weight:900;letter-spacing:.14em;background:linear-gradient(90deg,#00e5ff,#7c6cff,#ff2fb3);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 42px rgba(0,229,255,.25)}
-.sub{letter-spacing:.5em;color:#9fd8ff;font-size:12px;margin-top:8px}
-.tag{margin:22px auto 0;max-width:640px;color:#c6d4ff;line-height:1.9}
-main{max-width:1060px;margin:0 auto;padding:24px 18px 70px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
-.card{background:linear-gradient(160deg,rgba(20,28,58,.85),rgba(10,14,32,.85));border:1px solid rgba(0,229,255,.35);border-radius:20px;padding:22px;backdrop-filter:blur(8px);box-shadow:0 0 24px rgba(0,229,255,.12),inset 0 0 24px rgba(124,108,255,.08)}
-.card h2{margin:0 0 10px;font-size:20px;color:#7ef3ff;letter-spacing:.08em}
-.card p{margin:0;color:#c6d4ff;line-height:1.85;font-size:14px}
-.num{font-size:38px;font-weight:900;color:#fff}
-.num small{font-size:14px;color:#ff7ad9}
-footer{text-align:center;color:#6f7fb8;padding:0 20px 44px;font-size:12px;letter-spacing:.2em}
-.pulse{animation:p 2.6s ease-in-out infinite}@keyframes p{0%,100%{opacity:.55}50%{opacity:1}}
-</style></head><body><div class="bg"></div><div class="grid"></div>
-<header><div class="logo">NEO BAGEN</div><div class="sub">FUTURE HORSE RACING AI</div>
-<p class="tag">中央芝は市場を土台に、ダートは近走の力を活かす。<br>場ごと・馬場ごとの適性を読み切り、負けは最小、勝ちは最大へ。</p></header>
+:root{--void:#05060A;--panel:#0B0E17;--line:rgba(255,255,255,.12);--nova:#F59E0B;--core:#FFFBEB;--pulse:#38BDF8;--gray:#64748B}
+*{box-sizing:border-box}body{margin:0;background:var(--void);color:#F8FAFC;font-family:"Noto Sans JP",sans-serif}
+.bar{position:sticky;top:0;background:rgba(5,6,10,.92);border-bottom:1px solid var(--line);padding:10px 16px;font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.14em;color:var(--gray);z-index:5}
+.bar b{color:var(--nova)}
+.hero{position:relative;text-align:center;padding:72px 18px 40px;overflow:hidden}
+.hero:before{content:"";position:absolute;left:50%;top:46%;width:340px;height:340px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,transparent 58%,rgba(245,158,11,.55) 62%,rgba(255,251,235,.9) 64%,transparent 72%);filter:blur(1px)}
+h1{position:relative;font-family:"Space Grotesk",sans-serif;font-size:clamp(42px,11vw,92px);letter-spacing:.15em;margin:0;color:#fff}
+.sub{position:relative;letter-spacing:.55em;font-size:11px;color:var(--gray);margin-top:10px}
+.tag{position:relative;color:#CBD5E1;line-height:1.9;margin:26px auto 0;max-width:620px}
+#nova{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+main{max-width:1080px;margin:0 auto;padding:18px 14px 64px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:20px;position:relative}
+.panel:before{content:"+";position:absolute;top:6px;right:10px;color:var(--gray);font-family:monospace}
+.wide{grid-column:span 4}.half{grid-column:span 2}
+.label{font-size:11px;letter-spacing:.3em;color:var(--gray);text-transform:uppercase}
+.num{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums;font-size:clamp(38px,8vw,64px);font-weight:800;line-height:1.1}
+.num small{font-size:18px;color:var(--nova)}
+p{color:#CBD5E1;line-height:1.85;font-size:14px;margin:8px 0 0}
+canvas{width:100%;display:block}
+footer{text-align:center;color:var(--gray);font-size:11px;letter-spacing:.3em;padding:0 16px 40px}
+@media(max-width:700px){.half{grid-column:span 2}.panel{grid-column:span 2}.wide{grid-column:span 4}}
+</style></head><body>
+<div class="bar">SYSTEM <b>ACTIVE</b> // TRACKED 2,653 RACES // MODE DUAL-LAYER ENGINE</div>
+<header class="hero"><canvas id="nova"></canvas><h1>NEO BAGEN</h1><div class="sub">COSMIC TELEMETRY</div>
+<p class="tag">中央芝は市場を土台に、ダートは近走の力を活かす。<br>負けは最小。勝ちは最大。</p></header>
 <main>
-<section class="card"><h2>中央芝攻略</h2><div class="num">97.4<small>%</small></div><p>市場ベース参考の回収率。逆張り軸を封じ、東京・中距離・少頭数を攻める。</p></section>
-<section class="card"><h2>的中率85%枠</h2><div class="num">87.1<small>%</small></div><p>モデル1位＝1人気・単勝1.8倍以下の軸3着内率。複勝保険で負けを抑える。</p></section>
-<section class="card"><h2>2層制買い目</h2><div class="num">A / B</div><p>A型は保険＋本線、B型は3連複・3連単集中。買うレースでは3連複・3連単を各1点以上。</p></section>
-<section class="card"><h2>場別適性</h2><p>船橋ダート102.5%、帯広93.4%、高知92.7%。強い場は厚く、弱い場は見送る。園田・高知・笠松の外枠、水沢の内枠を常時監視。</p></section>
-<section class="card"><h2>対決</h2><p>楽天AI「福来エマ」と同一レース・同一予算の回収率で対決。直近24Rは馬玄49.1% vs 31.4%。</p></section>
-<section class="card"><h2>目標</h2><div class="num">100<small>%超</small></div><p class="pulse">300レース単位で回収率100%超。全記録公開、数字のごまかしなし。</p></section>
-<section class="card" style="grid-column:1/-1"><h2>回収率グラフ</h2><canvas id="roi" height="220" style="width:100%"></canvas><p>中央芝22.3% → 市場ベース97.4% → 目標100%超。宇宙の彼方へ。</p></section>
-<section class="card" style="grid-column:1/-1"><h2>コスモ爆発</h2><canvas id="cosmos" height="260" style="width:100%"></canvas><p>投資のエネルギーが、勝ちの光へ変わる瞬間。</p></section>
-</main>
+<section class="panel wide"><div class="label">ROI PULSE — 回収率の心電図</div><canvas id="ecg" height="240"></canvas>
+<p>馬玄の鼓動。中央芝22.3%の静止から、市場ベース97.4%のスパイク、そして100%超へ。タップで爆発します。</p></section>
+<section class="panel half"><div class="label">Market Base ROI</div><div class="num" data-n="97.4">0<small>%</small></div><p>中央芝・市場ベース参考（154R）</p></section>
+<section class="panel half"><div class="label">Axis Top-3</div><div class="num" data-n="87.1">0<small>%</small></div><p>A型厳選枠の軸3着内率</p></section>
+<section class="panel"><div class="label">Funabashi Dirt</div><div class="num" data-n="102.5">0<small>%</small></div><p>船橋ダート回収率</p></section>
+<section class="panel"><div class="label">Obihiro</div><div class="num" data-n="93.4">0<small>%</small></div><p>帯広回収率</p></section>
+<section class="panel half"><div class="label">Versus Fukurai Ema</div><p>同一レース対決・直近24R<br><b style="font-family:'JetBrains Mono'">NEO 49.1% / EMA 31.4%</b></p></section>
+<section class="panel half"><div class="label">Target</div><div class="num">100<small>%+</small></div><p>300R単位で回収率100%超。全記録公開。</p></section>
+</main><footer>NEO BAGEN — 2027 常勝体制へ</footer>
 <script>
-const c=document.getElementById('roi'),x=c.getContext('2d');
-function drawROI(t){const w=c.width=c.clientWidth*2,h=c.height=440;x.clearRect(0,0,w,h);
-const data=[['中央芝',22.3,'#ff2fb3'],['全体',71,'#7c6cff'],['市場ベース',97.4,'#00e5ff'],['目標',100,'#ffe95e']];
-x.strokeStyle='rgba(160,200,255,.35)';x.beginPath();const y100=h-40-(100/120)*(h-90);x.moveTo(30,y100);x.lineTo(w-30,y100);x.stroke();
-data.forEach((d,i)=>{const bw=w/7,bx=60+i*(w-120)/4,bh=(d[1]/120)*(h-90)*Math.min(1,t/900+i*.15);
-const g=x.createLinearGradient(0,h-40-bh,0,h-40);g.addColorStop(0,d[2]);g.addColorStop(1,'rgba(0,0,0,0)');
-x.fillStyle=g;x.shadowColor=d[2];x.shadowBlur=28;x.fillRect(bx,h-40-bh,bw,bh);x.shadowBlur=0;
-x.fillStyle='#fff';x.font='bold 30px sans-serif';x.textAlign='center';x.fillText(d[1]+'%',bx+bw/2,h-55-bh);
-x.fillStyle='#9fd8ff';x.font='24px sans-serif';x.fillText(d[0],bx+bw/2,h-8);});
-if(t<1600)requestAnimationFrame(drawROI);}
-requestAnimationFrame(drawROI);
-const k=document.getElementById('cosmos'),kx=k.getContext('2d');let parts=[];
-function boom(){const w=k.width=k.clientWidth*2,h=k.height=520;parts=[];
-for(let i=0;i<340;i++){const a=Math.random()*Math.PI*2,sp=Math.random()*7+1;
-parts.push({x:w/2,y:h/2,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r:Math.random()*3+1,
-c:['#00e5ff','#ff2fb3','#ffe95e','#7c6cff','#fff'][i%5],life:1});}
-(function anim(){kx.fillStyle='rgba(4,6,15,.22)';kx.fillRect(0,0,w,h);
-parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vx*=.985;p.vy*=.985;p.life-=.006;
-kx.globalAlpha=Math.max(p.life,0);kx.fillStyle=p.c;kx.shadowColor=p.c;kx.shadowBlur=16;
-kx.beginPath();kx.arc(p.x,p.y,p.r,0,7);kx.fill();});
-kx.globalAlpha=1;if(parts.some(p=>p.life>0))requestAnimationFrame(anim);else setTimeout(boom,900);})();}
-boom();
-</script><footer>NEO BAGEN — 2027 常勝体制へ</footer></body></html>
+// supernova on load + tap
+const nv=document.getElementById('nova'),nx=nv.getContext('2d');let parts=[],rings=[];
+function boom(cx,cy){const r=nv.getBoundingClientRect();nv.width=r.width*2;nv.height=r.height*2;
+cx=(cx??r.width/2)*2;cy=(cy??r.height/2)*2;
+rings.push({x:cx,y:cy,r:0,a:1});
+for(let i=0;i<120;i++){const a=Math.random()*7,sp=Math.random()*6+1;
+parts.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,
+c:['#F59E0B','#FFFBEB','#38BDF8','#fff'][i%4]});}
+requestAnimationFrame(anim);}
+let running=false;
+function anim(){if(running)return;running=true;
+(function step(){nx.clearRect(0,0,nv.width,nv.height);
+rings=rings.filter(r=>r.a>0);rings.forEach(r=>{r.r+=16;r.a-=.03;
+nx.globalAlpha=Math.max(r.a,0);nx.strokeStyle='#F59E0B';nx.lineWidth=2;
+nx.beginPath();nx.arc(r.x,r.y,r.r,0,7);nx.stroke();});
+parts=parts.filter(p=>p.life>0);parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vx*=.97;p.vy*=.97;p.life-=.02;
+nx.globalAlpha=Math.max(p.life,0);nx.fillStyle=p.c;nx.beginPath();nx.arc(p.x,p.y,2.4,0,7);nx.fill();});
+nx.globalAlpha=1;
+if(parts.length||rings.length)requestAnimationFrame(step);else running=false;})();}
+boom();document.querySelector('.hero').addEventListener('pointerdown',e=>{const r=nv.getBoundingClientRect();boom(e.clientX-r.left,e.clientY-r.top);});
+// count up
+document.querySelectorAll('[data-n]').forEach(el=>{const target=+el.dataset.n,t0=performance.now();
+(function f(t){const k=Math.min((t-t0)/800,1);el.innerHTML=(target*k).toFixed(1)+'<small>%</small>';
+if(k<1)requestAnimationFrame(f);})(t0);});
+// ECG chart
+const ec=document.getElementById('ecg'),ex=ec.getContext('2d');
+const pts=[22.3,24,20,71,68,75,97.4,95,99,102,100,104];
+function drawECG(t){const w=ec.width=ec.clientWidth*2,h=ec.height=480;ex.clearRect(0,0,w,h);
+ex.strokeStyle='rgba(255,255,255,.08)';for(let i=1;i<6;i++){ex.beginPath();ex.moveTo(0,h*i/6);ex.lineTo(w,h*i/6);ex.stroke();}
+const y100=h-60-(100/120)*(h-120);
+ex.strokeStyle='rgba(245,158,11,.7)';ex.setLineDash([8,8]);ex.beginPath();ex.moveTo(0,y100);ex.lineTo(w,y100);ex.stroke();ex.setLineDash([]);
+ex.fillStyle='#F59E0B';ex.font='24px JetBrains Mono';ex.fillText('100%',14,y100-12);
+const prog=Math.min(t/1400,1),n=Math.max(2,Math.floor(pts.length*prog));
+const X=i=>40+i*(w-80)/(pts.length-1),Y=v=>h-60-(v/120)*(h-120);
+ex.beginPath();for(let i=0;i<n;i++){const px=X(i),py=Y(pts[i]);
+if(i===0)ex.moveTo(px,py);else{const mx=(px+X(i-1))/2;ex.lineTo(mx,Y(pts[i-1]));ex.lineTo(mx,py);ex.lineTo(px,py);}}
+ex.strokeStyle='#38BDF8';ex.lineWidth=4;ex.shadowColor='#38BDF8';ex.shadowBlur=18;ex.stroke();ex.shadowBlur=0;
+const lx=X(n-1),ly=Y(pts[n-1]);ex.fillStyle='#FFFBEB';ex.beginPath();ex.arc(lx,ly,9,0,7);ex.fill();
+ex.fillStyle='#fff';ex.font='bold 30px JetBrains Mono';ex.fillText(pts[n-1]+'%',lx-40,ly-24);
+if(prog<1)requestAnimationFrame(drawECG);}
+requestAnimationFrame(drawECG);
+ec.addEventListener('pointerdown',()=>requestAnimationFrame(drawECG));
+</script></body></html>
