@@ -30,7 +30,7 @@ footer{text-align:center;color:var(--gray);font-size:11px;letter-spacing:.3em;pa
 <p class="tag">中央芝は市場を土台に、ダートは近走の力を活かす。<br>負けは最小。勝ちは最大。</p></header>
 <main>
 <section class="panel wide"><div class="label">TODAY — 本日の厳選 — 自信のある6レース</div><div id="today"><p>読み込み中…</p></div></section>
-<section class="panel wide"><div class="label">SELECTED RESULTS — 厳選レースの結果</div><div id="selresults"><p>読み込み中…</p></div><div class="label" style="margin-top:28px">ALL RESULTS — 全レース結果</div><div id="results"><p>読み込み中…</p></div></section>
+<section class="panel wide"><div class="label">SELECTED RESULTS — 厳選レースの結果</div><div id="selresults"><p>読み込み中…</p></div><div class="label" style="margin-top:28px">OTHER RESULTS — 厳選以外の全レース結果</div><div id="results"><p>読み込み中…</p></div></section>
 <section class="panel wide"><div class="label">ROI PULSE — 回収率の心電図</div><canvas id="ecg" height="240"></canvas>
 <p>馬玄の鼓動。中央芝22.3%の静止から、市場ベース97.4%のスパイク、そして100%超へ（100%超は目標軌道）。タップで爆発します。</p></section>
 <section class="panel half"><div class="label">Market Base ROI</div><div class="num" data-n="97.4">0<small>%</small></div><p>中央芝・市場ベース参考（154R）</p></section>
@@ -95,19 +95,24 @@ fetch('https://istep0718-bot.github.io/bagen-keiba/data.json').then(r=>r.json())
   <p>${h.map((x,i)=>`${['◎','◯','▲','★'][i]||'△'}${x.horse_no} ${x.horse||x.name}`).join('　')}</p>
   <p style="font-family:'JetBrains Mono';font-size:13px;color:#FDE68A">${t}</p></div>`;};
  const gap=r=>{const h=(r.horses||[]).slice().sort((a,b)=>(a.rank||99)-(b.rank||99));return h.length>1?(h[0].score||0)-(h[1].score||0):0;};
- const rec=races.filter(r=>!r.settlement_complete&&(r.race_grade==='超おすすめ'||r.race_grade==='注目レース'))
+ const sel=races.filter(r=>r.race_grade==='超おすすめ'||r.race_grade==='注目レース')
   .sort((a,b)=>(b.race_grade==='超おすすめ')-(a.race_grade==='超おすすめ')||gap(b)-gap(a)).slice(0,6);
- document.getElementById('today').innerHTML=rec.length?rec.map(card).join(''):'<p>本日の厳選 — 自信のある6レースはありません。</p>';
+ const selIds=new Set(sel.map(r=>r.id));
+ const rec=sel.filter(r=>!r.settlement_complete);
+ document.getElementById('today').innerHTML=rec.length?rec.map(card).join(''):(sel.length?'<p>厳選'+sel.length+'レースは全て確定しました。結果は下の金枠で確認してください。</p>':'<p>本日の厳選レースはありません。</p>');
  const done=races.filter(r=>r.settlement_complete);
- const selIds=new Set(races.filter(r=>r.race_grade==='超おすすめ'||r.race_grade==='注目レース')
-  .sort((a,b)=>(b.race_grade==='超おすすめ')-(a.race_grade==='超おすすめ')||gap(b)-gap(a)).slice(0,6).map(r=>r.id));
  const row=r=>{const ret=(r.settled_lines||[]).reduce((a,l)=>a+(l.return_yen||0),0);
   const cost=(r.tickets&&r.tickets[0]&&r.tickets[0].cost_yen)||0;const win=ret>cost;const sel=selIds.has(r.id);
   return `<div style="display:flex;justify-content:space-between;gap:12px;${sel?'border:2px solid #F59E0B;background:rgba(245,158,11,.10);border-radius:6px;padding:12px;margin:8px 0':'border-bottom:1px solid rgba(255,255,255,.1);padding:12px 2px'}">
   <span>${sel?'<span style="color:#F59E0B;font-family:JetBrains Mono">★厳選</span> ':''}<b>${r.course} ${r.race_no}R</b> ${r.name||''}<br><span style="color:#94A3B8">着順 ${(r.result_finishes||[]).slice(0,3).join('-')}</span></span>
   <span style="font-family:'JetBrains Mono';color:${win?'#F59E0B':'#94A3B8'};font-size:18px">${ret===0?'外れ':win?'的中プラス':'的中トリガミ'} ${ret.toLocaleString()}円</span></div>`;};
  const selDone=done.filter(r=>selIds.has(r.id));
- document.getElementById('selresults').innerHTML=selDone.length?selDone.map(row).join(''):'<p>厳選レースの確定結果はまだありません。</p>';
- document.getElementById('results').innerHTML=done.length?done.map(row).join(''):'<p>確定した結果はまだありません。</p>';
+ const otherDone=done.filter(r=>!selIds.has(r.id));
+ const summary=list=>{const cost=list.reduce((a,r)=>a+((r.tickets&&r.tickets[0]&&r.tickets[0].cost_yen)||0),0);
+  const ret=list.reduce((a,r)=>a+(r.settled_lines||[]).reduce((x,l)=>x+(l.return_yen||0),0),0);
+  const hit=list.filter(r=>(r.settled_lines||[]).some(l=>(l.return_yen||0)>0)).length;
+  return list.length?`<p style="font-family:'JetBrains Mono';color:#FDE68A">確定${list.length}R / 的中${hit}R / 投資${cost.toLocaleString()}円 → 払戻${ret.toLocaleString()}円 / 回収率${cost?(ret/cost*100).toFixed(1):'—'}%</p>`:'';};
+ document.getElementById('selresults').innerHTML=summary(selDone)+(selDone.length?selDone.map(row).join(''):'<p>厳選レースの確定結果はまだありません。</p>');
+ document.getElementById('results').innerHTML=summary(otherDone)+(otherDone.length?otherDone.map(row).join(''):'<p>厳選以外の確定結果はまだありません。</p>');
 }).catch(()=>{document.getElementById('today').innerHTML='<p>データ取得に失敗しました。</p>';});
 </script></body></html>
