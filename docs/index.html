@@ -29,7 +29,7 @@ footer{text-align:center;color:var(--gray);font-size:11px;letter-spacing:.3em;pa
 <header class="hero"><img src="hero.webp" alt="NEO BAGEN" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.38"><canvas id="nova"></canvas><h1>NEO BAGEN</h1><div class="sub">COSMIC TELEMETRY</div>
 <p class="tag">中央芝は市場を土台に、ダートは近走の力を活かす。<br>負けは最小。勝ちは最大。</p></header>
 <main>
-<section class="panel wide"><div class="label">TODAY — 本日のおすすめ</div><div id="today"><p>読み込み中…</p></div></section>
+<section class="panel wide"><div class="label">TODAY — 本日の厳選 — 自信のある6レース</div><div id="today"><p>読み込み中…</p></div></section>
 <section class="panel wide"><div class="label">RESULTS — 本日の結果</div><div id="results"><p>読み込み中…</p></div></section>
 <section class="panel wide"><div class="label">ROI PULSE — 回収率の心電図</div><canvas id="ecg" height="240"></canvas>
 <p>馬玄の鼓動。中央芝22.3%の静止から、市場ベース97.4%のスパイク、そして100%超へ（100%超は目標軌道）。タップで爆発します。</p></section>
@@ -94,8 +94,10 @@ fetch('https://istep0718-bot.github.io/bagen-keiba/data.json').then(r=>r.json())
   <div style="font-size:20px;font-weight:700;margin:6px 0">${r.name||''} <span style="color:#94A3B8;font-size:14px">${r.surface||''}${r.distance_m||''}m</span></div>
   <p>${h.map((x,i)=>`${['◎','◯','▲','★'][i]||'△'}${x.horse_no} ${x.horse||x.name}`).join('　')}</p>
   <p style="font-family:'JetBrains Mono';font-size:13px;color:#FDE68A">${t}</p></div>`;};
- const rec=races.filter(r=>!r.settlement_complete&&(r.race_grade==='超おすすめ'||r.race_grade==='注目レース')).sort((a,b)=>(b.race_grade==='超おすすめ')-(a.race_grade==='超おすすめ')||String(a.post_time).localeCompare(String(b.post_time))).slice(0,8);
- document.getElementById('today').innerHTML=rec.length?rec.map(card).join(''):'<p>本日のおすすめはありません。</p>';
+ const gap=r=>{const h=(r.horses||[]).slice().sort((a,b)=>(a.rank||99)-(b.rank||99));return h.length>1?(h[0].score||0)-(h[1].score||0):0;};
+ const rec=races.filter(r=>!r.settlement_complete&&(r.race_grade==='超おすすめ'||r.race_grade==='注目レース'))
+  .sort((a,b)=>(b.race_grade==='超おすすめ')-(a.race_grade==='超おすすめ')||gap(b)-gap(a)).slice(0,6);
+ document.getElementById('today').innerHTML=rec.length?rec.map(card).join(''):'<p>本日の厳選 — 自信のある6レースはありません。</p>';
  const done=races.filter(r=>r.settlement_complete);
  document.getElementById('results').innerHTML=done.length?done.map(r=>{
   const ret=(r.settled_lines||[]).reduce((a,l)=>a+(l.return_yen||0),0);
