@@ -86,13 +86,13 @@ ec.addEventListener('pointerdown',()=>requestAnimationFrame(drawECG));
 
 fetch('https://istep0718-bot.github.io/bagen-keiba/data.json').then(r=>r.json()).then(d=>{
  const races=d.races||[];
- const card=r=>{const h=(r.horses||[]).slice().sort((a,b)=>(a.rank||99)-(b.rank||99)).slice(0,3);
+ const card=r=>{const h=(r.horses||[]).slice().sort((a,b)=>(a.rank||99)-(b.rank||99)).slice(0,4);
   const t=(r.tickets&&r.tickets[0]&&r.tickets[0].lines||[]).join(' / ');
   const superB=r.race_grade==='超おすすめ';
   return `<div style="border:1px solid ${superB?'#F59E0B':'rgba(255,255,255,.12)'};border-radius:6px;padding:16px;margin:12px 0;background:${superB?'rgba(245,158,11,.08)':'transparent'}">
   <div style="font-family:'JetBrains Mono';color:${superB?'#F59E0B':'#38BDF8'};letter-spacing:.2em">${superB?'★ 超おすすめ':'おすすめ'} ${r.course} ${r.race_no}R ${r.post_time||''}</div>
   <div style="font-size:20px;font-weight:700;margin:6px 0">${r.name||''} <span style="color:#94A3B8;font-size:14px">${r.surface||''}${r.distance_m||''}m</span></div>
-  <p>${h.map(x=>`◎${x.horse_no} ${x.horse||x.name}`).join('　')}</p>
+  <p>${h.map((x,i)=>`${['◎','◯','▲','★'][i]||'△'}${x.horse_no} ${x.horse||x.name}`).join('　')}</p>
   <p style="font-family:'JetBrains Mono';font-size:13px;color:#FDE68A">${t}</p></div>`;};
  const rec=races.filter(r=>!r.settlement_complete&&(r.race_grade==='超おすすめ'||r.race_grade==='注目レース')).sort((a,b)=>(b.race_grade==='超おすすめ')-(a.race_grade==='超おすすめ')||String(a.post_time).localeCompare(String(b.post_time))).slice(0,8);
  document.getElementById('today').innerHTML=rec.length?rec.map(card).join(''):'<p>本日のおすすめはありません。</p>';
