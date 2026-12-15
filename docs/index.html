@@ -32,7 +32,7 @@ footer{text-align:center;color:var(--gray);font-size:11px;letter-spacing:.3em;pa
 <section class="panel wide"><div class="label">TODAY — 本日の厳選 — 自信のある6レース</div><div id="today"><p>読み込み中…</p></div></section>
 <section class="panel wide"><div class="label">SELECTED RESULTS — 厳選レースの結果</div><div id="selresults"><p>読み込み中…</p></div><div class="label" style="margin-top:28px">OTHER RESULTS — 厳選以外の全レース結果</div><div id="results"><p>読み込み中…</p></div></section>
 <section class="panel wide"><div class="label">ROI PULSE — 厳選レース回収率の心電図</div><canvas id="ecg" height="240"></canvas>
-<p>厳選6レースだけの鼓動。確定するたびに波形が変わります。タップで再生。</p></section>
+<p>厳選6レースだけの鼓動。100%超は青、70%以下は赤、その間は黄。タップで再生。</p></section>
 <section class="panel half"><div class="label">NEXT TARGET — 次走ロックオン</div><div id="nextrace"><p>読み込み中…</p></div></section>
 <section class="panel half"><div class="label">RECENT PULSE — 厳選の直近確定</div><div id="pulse"><p>読み込み中…</p></div></section>
 <section class="panel half"><div class="label">A型コア精度</div><div class="num" id="num-axis" data-n="87.1">0<small>%</small></div><p>A型厳選枠の軸3着内率（目標85%・検証371Rの固定値）</p></section>
@@ -75,9 +75,12 @@ ex.strokeStyle='rgba(245,158,11,.7)';ex.setLineDash([8,8]);ex.beginPath();ex.mov
 ex.fillStyle='#F59E0B';ex.font='24px JetBrains Mono';ex.fillText('100%',14,y100-12);
 const prog=Math.min(t/1400,1),n=Math.max(2,Math.floor(pts.length*prog));
 const X=i=>40+i*(w-80)/Math.max(1,pts.length-1),Y=v=>h-60-(v/maxV)*(h-120);
-ex.beginPath();for(let i=0;i<n;i++){const px=X(i),py=Y(pts[i]);
-if(i===0)ex.moveTo(px,py);else{const mx=(px+X(i-1))/2;ex.lineTo(mx,Y(pts[i-1]));ex.lineTo(mx,py);ex.lineTo(px,py);}}
-ex.strokeStyle='#38BDF8';ex.lineWidth=4;ex.shadowColor='#38BDF8';ex.shadowBlur=18;ex.stroke();ex.shadowBlur=0;
+for(let i=1;i<n;i++){const v=pts[i];
+ex.strokeStyle=v>100?'#38BDF8':v<=70?'#EF4444':'#F59E0B';
+ex.lineWidth=4;ex.shadowColor=ex.strokeStyle;ex.shadowBlur=18;
+ex.beginPath();const px=X(i),py=Y(v),mx=(px+X(i-1))/2;
+ex.moveTo(X(i-1),Y(pts[i-1]));ex.lineTo(mx,Y(pts[i-1]));ex.lineTo(mx,py);ex.lineTo(px,py);ex.stroke();}
+ex.shadowBlur=0;
 const lx=X(n-1),ly=Y(pts[n-1]);ex.fillStyle='#FFFBEB';ex.beginPath();ex.arc(lx,ly,9,0,7);ex.fill();
 ex.fillStyle='#fff';ex.font='bold 30px JetBrains Mono';ex.fillText(pts[n-1]+'%',lx-40,ly-24);
 if(prog<1)requestAnimationFrame(drawECG);}
