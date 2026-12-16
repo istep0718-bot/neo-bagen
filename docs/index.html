@@ -25,7 +25,7 @@ canvas{width:100%;display:block}
 footer{text-align:center;color:var(--gray);font-size:11px;letter-spacing:.3em;padding:0 16px 40px}
 @media(max-width:700px){.half,.panel,.wide{grid-column:span 4}.num{font-size:34px;white-space:nowrap}.panel{padding:16px;border-left:3px solid var(--nova)}p{font-size:15px}}
 </style></head><body>
-<div class="bar">SYSTEM <b>ACTIVE</b> // TRACKED 2,653 RACES // MODE DUAL-LAYER ENGINE</div>
+<div class="bar">SYSTEM <b>ACTIVE</b> // TRACKED -- RACES // MODE DUAL-LAYER ENGINE</div>
 <div style="margin:8px 12px;background:linear-gradient(180deg,#0D111D,#07090F);border:1px solid rgba(245,158,11,.45);border-left:3px solid #F59E0B;padding:10px 14px;clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%)">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
 <span style="font-size:11px;letter-spacing:.15em;color:#FDE68A;font-weight:700">LIVE ANALYZED // 累計検証・解析</span>
@@ -130,7 +130,7 @@ fetch('https://istep0718-bot.github.io/bagen-keiba/weekly_summary.json').then(r=
  const set=(id,v)=>{const e=document.getElementById(id);if(e&&v!=null)e.innerHTML=v.toFixed(1)+'<small>%</small>';};
  set('num-market',w.totals&&w.totals.roi_pct);
  const bar=document.querySelector('.bar');
- if(bar&&w.settled_races)bar.innerHTML=`SYSTEM <b>ACTIVE</b> // TRACKED ${w.settled_races.toLocaleString()} RACES // ROI ${(w.totals.roi_pct).toFixed(1)}% // MODE DUAL-LAYER ENGINE`;
+ if(bar&&w.settled_races)bar.innerHTML=`SYSTEM <b>ACTIVE</b> // TRACKED ${((w.settled_races||0)+(w.unsettled_excluded_races||0)).toLocaleString()} RACES // SETTLED ${w.settled_races.toLocaleString()} // ROI ${(w.totals.roi_pct).toFixed(1)}%（精算済み） // MODE DUAL-LAYER ENGINE`;
 }).catch(()=>{});
 
 // next race + pulse
@@ -154,7 +154,7 @@ DATA.then(d=>{
 }).catch(()=>{});
 
 fetch('https://istep0718-bot.github.io/bagen-keiba/weekly_summary.json').then(r=>r.json()).then(w=>{
- const target=w.settled_races||0,el=document.getElementById('racecount'),t0=performance.now();
+ const target=(w.settled_races||0)+(w.unsettled_excluded_races||0),el=document.getElementById('racecount'),t0=performance.now();
  (function f(t){const k=Math.min((t-t0)/900,1);el.textContent=Math.floor(target*k).toLocaleString();if(k<1)requestAnimationFrame(f);})(t0);
 }).catch(()=>{});
 </script></body></html>
