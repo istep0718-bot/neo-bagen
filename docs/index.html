@@ -50,6 +50,7 @@ footer{text-align:center;color:var(--gray);font-size:11px;letter-spacing:.3em;pa
 <section class="panel half"><div class="label">VS 福来エマ（直近24R）</div><p style="font-family:'JetBrains Mono';font-size:20px">NEO 49.1% <span style="color:#F59E0B">━━━</span> EMA 31.4%</p><p>同一レース対決・回収率（直近24Rの固定スナップショット）</p></section>
 <section class="panel wide"><div class="label">ARIMA 2026 — 有馬記念 的中記録</div>
 <p><b style="color:#F59E0B">3連複 1-2-15 的中・プラス</b>（2026-12-27 中山11R・稍重）。軸ペア1・2・11流し＋7〜9人気前走GI穴（14・15・16）入り別枠②の形が正解だった。1レースで係数・閾値は変えない。</p></section>
+<section class="panel wide"><div class="label">SKIP LIST — 見送りレース（買わない理由）</div><div id="skiplist"><p>読み込み中…</p></div></section>
 <section class="panel wide"><div class="label">TRIGAMI GUARD — トリガミ解決</div>
 <p>本番：合成オッズゲート＋傾斜配分（A型3連複700円＋3連単500円＝1,200円／B型900円、複勝なし）。シャドウ：フロア確保＋本線傾斜（A型1.2倍・B型1.3倍下限）／状態ベースEV／見送りフラグを元祖で検証中。基準（300R・ROI改善・トリガミ減・DD悪化なし）クリアで本番昇格。</p>
 <p>中央芝は本番154R回収率23.7%に対し市場ベース別枠97.4%。中央は市場アンカー＋残差、地方は現行維持で分離する。</p></section>
@@ -106,6 +107,7 @@ ec.addEventListener('pointerdown',()=>requestAnimationFrame(drawECG));
 
 DATA.then(d=>{
  const races=d.races||[];
+ const skipLine=r=>{const t=(r.tickets&&r.tickets[0])||{};return t.skip_flag?`<div style="color:#EF4444;font-weight:700;padding:4px 0">⛔ 見送り（${t.skip_flag==='floor_unmet_skip'?'フロア未達':'オッズ欠測'}）― 買わない</div>`:r.bet_eligible===false?`<div style="color:#EF4444;font-weight:700;padding:4px 0">⛔ 見送り（ゲート外）― 買わない</div>`:'';};
  const card=r=>{const h=(r.horses||[]).slice().sort((a,b)=>(a.rank||99)-(b.rank||99)).slice(0,4);
   const t=(r.tickets&&r.tickets[0]&&r.tickets[0].lines||[]).map(l=>`<div style="padding:4px 0">${l}</div>`).join('');
   const superB=r.race_grade==='超おすすめ';
@@ -113,7 +115,7 @@ DATA.then(d=>{
   <div style="font-family:'JetBrains Mono';color:${superB?'#F59E0B':'#38BDF8'};letter-spacing:.2em">${superB?'★ 超おすすめ':'おすすめ'} ${r.course} ${r.race_no}R ${r.post_time||''}</div>
   <div style="font-size:20px;font-weight:700;margin:6px 0">${r.name||''} <span style="color:#94A3B8;font-size:14px">${r.surface||''}${r.distance_m||''}m</span></div>
   <p>${h.map((x,i)=>`<div style="padding:5px 6px;font-size:16px;${i===0?'background:rgba(245,158,11,.10);border-radius:4px':''}"><span style="color:#F59E0B;font-weight:700">${['◎','◯','▲','★'][i]||'△'}</span> ${x.horse_no} ${x.horse||x.name}</div>`).join('')}</p>
-  <p style="font-family:'JetBrains Mono';font-size:13px;color:#FDE68A">${t}</p></div>`;};
+  ${skipLine(r)}<p style="font-family:'JetBrains Mono';font-size:13px;color:#FDE68A">${t}</p></div>`;};
  const gap=r=>{const h=(r.horses||[]).slice().sort((a,b)=>(a.rank||99)-(b.rank||99));return h.length>1?(h[0].score||0)-(h[1].score||0):0;};
  const sel=races.filter(r=>r.race_grade==='超おすすめ'||r.race_grade==='注目レース')
   .sort((a,b)=>(b.race_grade==='超おすすめ')-(a.race_grade==='超おすすめ')||gap(b)-gap(a)).slice(0,6);
@@ -188,4 +190,25 @@ fetch('https://istep0718-bot.github.io/bagen-keiba/history.json').then(r=>r.json
  if(pts.length)x2.fillText(pts[pts.length-1]+'%',X(pts.length-1)-60,Y(pts[pts.length-1])-24);
  document.getElementById('ecg-total-note').textContent='厳選トータル（日別厳選6レース累計・'+pts.length+'日分）';
 }).catch(()=>{document.getElementById('ecg-total-note').textContent='厳選トータル取得待ち';});
-</script></body></html>
+</script>
+<script>
+/* 見送り一覧（2026-12-27 閣下指示）：表示専用、買い目・モデル不変 */
+DATA.then(d=>{
+ const pool=[...(d.races||[]),...(d.tomorrow_races||[])];
+ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const yenS=v=>v==null?'算出不可':(v>=0?'+':'')+Number(v).toLocaleString()+'円';
+ const info=r=>{const t=(r.tickets&&r.tickets[0])||{};const f=t.skip_flag||null;
+  if(!f&&r.bet_eligible!==false)return null;
+  if(f==='floor_unmet_skip')return{f,label:'フロア未達',reason:'推定払戻比 '+(t.min_payout_ratio_est==null?'算出不可':Number(t.min_payout_ratio_est).toFixed(3)+'倍')+' ＜ 必要 '+(t.floor_ratio_required==null?'—':Number(t.floor_ratio_required).toFixed(2)+'倍')+'／最低利益推定 '+yenS(t.min_profit_est_yen)+'／トリガミ確率 '+(t.trigami_prob_pct_est==null?'算出不可':Number(t.trigami_prob_pct_est).toFixed(1)+'%')+'／EV推定 '+yenS(t.ev_yen_est)};
+  if(f==='odds_missing_floor_unverified')return{f,label:'オッズ欠測',reason:'オッズ未取得で最低払戻を検証できない。最低利益・トリガミ確率：算出不可'};
+  return{f,label:'ゲート外',reason:(r.gate_reasons||[]).join('・')||'ゲート条件未達'};};
+ const infos=pool.map(r=>({r,s:info(r)})).filter(x=>x.s);
+ const floor=infos.filter(x=>x.s.f==='floor_unmet_skip'),odds=infos.filter(x=>x.s.f==='odds_missing_floor_unverified'),gate=infos.filter(x=>!x.s.f);
+ const line=x=>`<div style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)"><b style="color:#EF4444">⛔ 見送り（${esc(x.s.label)}）</b> ${esc(x.r.date||'')} ${esc(x.r.course||'')} ${esc(x.r.race_no??'—')}R ${esc(x.r.name||'')}<br><span style="color:#94A3B8;font-size:13px">${esc(x.s.reason)}</span></div>`;
+ document.getElementById('skiplist').innerHTML=
+  `<p>全${pool.length}R中、買う ${pool.length-infos.length}R／見送り ${infos.length}R（フロア未達 ${floor.length}R・オッズ欠測 ${odds.length}R・その他ゲート外 ${gate.length}R）。見送りの買い目は記録用で本精算に含まれません。</p>`
+  +floor.map(line).join('')+odds.map(line).join('')
+  +(gate.length?`<p style="color:#94A3B8">その他ゲート外 ${gate.length}R：${gate.map(x=>esc(x.r.course||'')+esc(x.r.race_no??'')+'R（'+esc(x.s.reason)+'）').join('／')}</p>`:'');
+}).catch(()=>{document.getElementById('skiplist').innerHTML='<p>見送り一覧を取得できませんでした。</p>';});
+</script>
+</body></html>
