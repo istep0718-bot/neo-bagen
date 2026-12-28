@@ -138,8 +138,28 @@ window.NEO=(()=>{
   }catch(e){out=null;}
   cache.set(key,out);return out;
  }
+
+ function p2a(r){
+  // P2 A厳選 2026-12-28 閣下承認: 本番軸+本番相手、スコア差>=1 かつ 軸単勝>=1.8倍。
+  // 検証1144R 80.2%→両条件589R(除外48.5%)94.1%。100%未満・前方検証中。表示・選別のみ。
+  const hs=(r.horses||[]).filter(h=>h&&h.score!=null).slice().sort((a,b)=>((a.rank||99)-(b.rank||99))||((b.score||0)-(a.score||0)));
+  const axis=hs[0]||null,second=hs[1]||null;
+  const gap=(axis&&second)?Number(axis.score)-Number(second.score):null;
+  const odds=(axis&&axis.odds!=null)?Number(axis.odds):null;
+  const ok=gap!=null&&gap>=1&&odds!=null&&odds>=1.8;
+  const t=(r.tickets&&r.tickets[0])||{};
+  return {axis,gap,odds,ok,eligible:ok&&r.bet_eligible!==false&&!t.skip_flag};
+ }
+ function p2aBlock(r){
+  const x=p2a(r);
+  const gapS=x.gap==null?'算出不可':x.gap.toFixed(2);
+  const oddsS=x.odds==null?'算出不可（オッズ欠測）':x.odds.toFixed(1)+'倍';
+  const verdict=x.eligible?'★ P2 A厳選に該当':x.ok?'P2 A条件該当だが見送り・ゲート外で厳選対象外':'P2 A厳選条件外';
+  return `<div style="border:1px solid rgba(245,158,11,.55);border-radius:6px;padding:10px 12px;margin:8px 0;background:rgba(245,158,11,.06)"><div style="font-weight:700;color:#FDE68A">${verdict}（本番軸＋本番相手）</div><div style="font-family:'JetBrains Mono';font-size:13px;margin-top:4px">条件：スコア差1以上 かつ 軸単勝オッズ1.8倍以上／このレース：スコア差 ${gapS}・軸オッズ ${oddsS}</div><div style="color:#94A3B8;font-size:12px;margin-top:4px">検証1144R：全体80.2%→差1以上882R（除外22.9%）88.5%→両条件589R（除外48.5%）94.1%。100%未満・前方検証中。表示・選別のみでモデル・軸・本番買い目は不変。</div></div>`;
+ }
  function reasons(r){
   const t=(r.tickets&&r.tickets[0])||{},m=metrics(r),rs=[];
+  const px=p2a(r); if(!px.ok)rs.push('P2 A厳選条件外（スコア差'+(px.gap==null?'算出不可':px.gap.toFixed(2))+'／軸オッズ'+(px.odds==null?'算出不可':px.odds.toFixed(1)+'倍')+'、条件は差1以上・軸1.8倍以上）');
   if(r.race_grade!=='注目レース'&&r.race_grade!=='超おすすめ')rs.push('注目/超おすすめ外（'+(r.race_grade||'—')+'）');
   if(r.bet_eligible===false)rs.push('ゲート外'+((r.gate_reasons||[]).length?'（'+r.gate_reasons.join('・')+'）':''));
   if(t.skip_flag==='floor_unmet_skip')rs.push('フロア未達');
@@ -214,7 +234,7 @@ window.NEO=(()=>{
   return `<div style="border:1px solid rgba(56,189,248,.45);border-radius:6px;padding:10px 12px;margin:8px 0;background:rgba(56,189,248,.05)"><div style="font-weight:700;color:#7DD3FC">別枠・シャドウ（本番とは分けて読む）検証中</div>${parts.join('')}</div>`;
  }
  function isBought(r){const t=(r.tickets&&r.tickets[0])||{};return r.bet_eligible!==false&&!t.skip_flag;}
- return {metrics,reasons,selectStrict,candidates,evBlock,shadowBlock,yen,pct,isBought};
+ return {metrics,reasons,selectStrict,candidates,evBlock,shadowBlock,yen,pct,isBought,p2a,p2aBlock};
 })();
 
 // ECG chart
@@ -252,14 +272,14 @@ DATA.then(d=>{
   <div style="font-family:'JetBrains Mono';color:${superB?'#F59E0B':'#38BDF8'};letter-spacing:.2em">${superB?'⚠ 超おすすめ（参考・優先なし／直近成績低迷）':'注目レース'} ${r.course} ${r.race_no}R ${r.post_time||''}</div>
   <div style="font-size:20px;font-weight:700;margin:6px 0">${r.name||''} <span style="color:#94A3B8;font-size:14px">${r.surface||''}${r.distance_m||''}m</span></div>
   <p>${h.map((x,i)=>`<div style="padding:5px 6px;font-size:16px;${i===0?'background:rgba(245,158,11,.10);border-radius:4px':''}"><span style="color:#F59E0B;font-weight:700">${['◎','◯','▲','★'][i]||'△'}</span> ${x.horse_no} ${x.horse||x.name}</div>`).join('')}</p>
-  ${window.NEO.evBlock(r)}${window.NEO.shadowBlock(r)}${skipLine(r)}<p style="font-family:'JetBrains Mono';font-size:13px;color:#FDE68A">${t}</p></div>`;};
+  ${window.NEO.p2aBlock(r)}${window.NEO.evBlock(r)}${window.NEO.shadowBlock(r)}${skipLine(r)}<p style="font-family:'JetBrains Mono';font-size:13px;color:#FDE68A">${t}</p></div>`;};
  const sel=window.NEO.selectStrict(races);
  const selIds=new Set(sel.map(r=>r.id));
  const rec=sel.filter(r=>!r.settlement_complete);
  const cand=window.NEO.candidates(races).filter(r=>!selIds.has(r.id));
  const reasonCounts={};races.forEach(r=>window.NEO.reasons(r).forEach(x=>{const k=x.split('（')[0];reasonCounts[k]=(reasonCounts[k]||0)+1;}));
  const summaryHtml=`<p style="font-family:'JetBrains Mono';color:#FDE68A">本日の厳選 ${sel.length}R（最大6）／全${races.length}R中、条件未達で見送り ${races.length-sel.length}R</p>`
-  +`<p style="color:#94A3B8;font-size:13px">見送り理由（重複あり）：${Object.entries(reasonCounts).map(([k,v])=>k+' '+v+'R').join('／')||'なし'}。超おすすめは優先せず警告付き参考表示。選別順位は期待ROI・最低払戻・相手カバー率・トリガミ確率・スコア差で決定。</p>`;
+  +`<p style="color:#94A3B8;font-size:13px">見送り理由（重複あり）：${Object.entries(reasonCounts).map(([k,v])=>k+' '+v+'R').join('／')||'なし'}。超おすすめは優先せず警告付き参考表示。厳選条件にP2 A（スコア差1以上・軸オッズ1.8倍以上、検証589R・94.1%）を追加。選別順位は期待ROI・最低払戻・相手カバー率・トリガミ確率・スコア差で決定。</p>`;
  const candHtml=cand.length?`<div class="label" style="margin-top:18px">候補（条件未達・見送り／期待値順・参考）</div>`+cand.slice(0,6).map(r=>card(r)+`<p style="color:#EF4444;font-weight:700">⛔ 厳選見送り理由：${window.NEO.reasons(r).join('／')}</p>`).join(''):'';
  document.getElementById('today').innerHTML=summaryHtml+(rec.length?rec.map(card).join(''):(sel.length?'<p>厳選'+sel.length+'レースは全て確定しました。結果は下の金枠で確認してください。</p>':'<p><b>本日の厳選は0レースです。</b>条件を満たすレースがないため、無理に6レース埋めず全て見送ります。</p>'))+candHtml;
  const done=races.filter(r=>r.settlement_complete);
