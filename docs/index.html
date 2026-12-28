@@ -51,6 +51,7 @@ footer{text-align:center;color:var(--gray);font-size:11px;letter-spacing:.3em;pa
 <section class="panel wide"><div class="label">ARIMA 2026 — 有馬記念 的中記録</div>
 <p><b style="color:#F59E0B">3連複 1-2-15 的中・プラス</b>（2026-12-27 中山11R・稍重）。軸ペア1・2・11流し＋7〜9人気前走GI穴（14・15・16）入り別枠②の形が正解だった。1レースで係数・閾値は変えない。</p></section>
 <section class="panel wide"><div class="label">SKIP LIST — 見送りレース（買わない理由）</div><div id="skiplist"><p>読み込み中…</p></div></section>
+<section class="panel wide"><div class="label">SHADOW — 別枠・シャドウ（本番とは分けて読む／検証中）</div><div id="shadowpanel"><p>読み込み中…</p></div></section>
 <section class="panel wide"><div class="label">TRIGAMI GUARD — トリガミ解決</div>
 <p>本番：合成オッズゲート＋傾斜配分（A型3連複700円＋3連単500円＝1,200円／B型900円、複勝なし）。シャドウ：フロア確保＋本線傾斜（A型1.2倍・B型1.3倍下限）／状態ベースEV／見送りフラグを元祖で検証中。基準（300R・ROI改善・トリガミ減・DD悪化なし）クリアで本番昇格。</p>
 <p>中央芝は本番154R回収率23.7%に対し市場ベース別枠97.4%。中央は市場アンカー＋残差、地方は現行維持で分離する。</p></section>
@@ -181,8 +182,39 @@ window.NEO=(()=>{
    <div style="color:#94A3B8;font-size:12px;margin-top:6px">※実際の単勝オッズからHarville概算した推定値（払戻係数・安全係数0.80込み）。実オッズ変動で変わり、利益保証ではない。投資額 ${m.total.toLocaleString()}円。</div>
   </div>`;
  }
+
+ function escS(x){return String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+ function shadowBlock(r){
+  const parts=[];
+  const line=(label,tk,note,settle)=>{
+   const t=Array.isArray(tk)?tk[0]:tk;
+   if(!t||!Array.isArray(t.lines)||!t.lines.length)return;
+   let st='';
+   if(settle&&settle.settlement_complete)st=`<br><span style="color:#7DD3FC">答え合わせ：投資 ${(t.cost_yen||0).toLocaleString()}円 → 払戻 ${(settle.all_bet_return||0).toLocaleString()}円／収支 ${yen(settle.race_profit)}</span>`;
+   parts.push(`<div style="padding:6px 0;border-top:1px solid rgba(56,189,248,.25)"><b style="color:#7DD3FC">${label}</b>（計 ${(t.cost_yen||0).toLocaleString()}円）<br><span style="font-family:'JetBrains Mono';font-size:13px">${t.lines.map(escS).join(' ／ ')}</span>${st}<br><span style="color:#94A3B8;font-size:12px">${note}</span></div>`);
+  };
+  // 中央芝：市場ベース別枠（154R検死97.4% vs 本番23.7%）
+  if(r.category==='central'&&r.surface==='芝'){
+   const byPop=(r.horses||[]).filter(h=>h.popularity>=1&&h.popularity<=6).sort((a,b)=>a.popularity-b.popularity);
+   if(byPop.length>=6){
+    const axis=byPop[0],partners=byPop.slice(1,6),combos=[];
+    for(let i=0;i<partners.length;i++)for(let j=i+1;j<partners.length;j++)combos.push(axis.horse_no+'-'+partners[i].horse_no+'-'+partners[j].horse_no);
+    parts.push(`<div style="padding:6px 0"><b style="color:#7DD3FC">別枠・中央芝市場ベース参考</b>（1人気軸 ${axis.horse_no} ${escS(axis.horse||axis.name||'')}－2〜6人気相手、3連複10点・1,000円換算）<br><span style="font-family:'JetBrains Mono';font-size:13px">${combos.join(' ／ ')}</span><br><span style="color:#94A3B8;font-size:12px">中央芝154R検死で回収率97.4%（本番23.7%）。前方検証中・本番精算外・利益保証なし。中山/有馬型では弱い（中山47.4%）。表示時点の人気が基準。</span></div>`);
+   }else parts.push('<div style="padding:6px 0"><b style="color:#7DD3FC">別枠・中央芝市場ベース参考</b>：人気データ不足で算出不可（推測で埋めない）。</div>');
+  }
+  line('シャドウ ALLOC_D 配分最適化',r.alloc_d,'2026-12-20集計595R・回収率83.0%で本番を上回るが100%未満。昇格監査未了・本番精算外。',r.alloc_d_settlement);
+  line('シャドウ HYBRID 時計・血統統合',r.hybrid_shadow_tickets,'2026-12-20集計523R・回収率82.7%。本番精算外。',r.hybrid_shadow_settlement);
+  const f=Array.isArray(r.floor_tilt_shadow)?r.floor_tilt_shadow[0]:r.floor_tilt_shadow;
+  if(f&&Array.isArray(f.lines)&&f.lines.length){
+   let st='';
+   if(r.floor_tilt_settlement&&r.floor_tilt_settlement.settlement_complete)st=`<br><span style="color:#7DD3FC">答え合わせ：投資 ${(f.cost_yen||0).toLocaleString()}円 → 払戻 ${(r.floor_tilt_settlement.all_bet_return||0).toLocaleString()}円／収支 ${yen(r.floor_tilt_settlement.race_profit)}</span>`;
+   parts.push(`<div style="padding:6px 0;border-top:1px solid rgba(56,189,248,.25)"><b style="color:#7DD3FC">シャドウ フロア傾斜（トリガミ解決）</b>（計 ${(f.cost_yen||0).toLocaleString()}円）<br><span style="font-family:'JetBrains Mono';font-size:13px">${f.lines.map(escS).join(' ／ ')}</span><br>期待値 ${f.ev_yen==null?'算出不可':yen(f.ev_yen)}／最低利益 ${f.min_profit==null?'算出不可':yen(f.min_profit)}／トリガミ確率 ${f.trigami_prob_pct==null?'算出不可':pct(f.trigami_prob_pct)}${f.skip_flag?'／見送りフラグ '+escS(f.skip_flag):''}${st}<br><span style="color:#94A3B8;font-size:12px">全レース記録・前方検証中。本番買い目は不変。</span></div>`);
+  }
+  if(!parts.length)return '';
+  return `<div style="border:1px solid rgba(56,189,248,.45);border-radius:6px;padding:10px 12px;margin:8px 0;background:rgba(56,189,248,.05)"><div style="font-weight:700;color:#7DD3FC">別枠・シャドウ（本番とは分けて読む）検証中</div>${parts.join('')}</div>`;
+ }
  function isBought(r){const t=(r.tickets&&r.tickets[0])||{};return r.bet_eligible!==false&&!t.skip_flag;}
- return {metrics,reasons,selectStrict,candidates,evBlock,yen,pct,isBought};
+ return {metrics,reasons,selectStrict,candidates,evBlock,shadowBlock,yen,pct,isBought};
 })();
 
 // ECG chart
@@ -220,7 +252,7 @@ DATA.then(d=>{
   <div style="font-family:'JetBrains Mono';color:${superB?'#F59E0B':'#38BDF8'};letter-spacing:.2em">${superB?'⚠ 超おすすめ（参考・優先なし／直近成績低迷）':'注目レース'} ${r.course} ${r.race_no}R ${r.post_time||''}</div>
   <div style="font-size:20px;font-weight:700;margin:6px 0">${r.name||''} <span style="color:#94A3B8;font-size:14px">${r.surface||''}${r.distance_m||''}m</span></div>
   <p>${h.map((x,i)=>`<div style="padding:5px 6px;font-size:16px;${i===0?'background:rgba(245,158,11,.10);border-radius:4px':''}"><span style="color:#F59E0B;font-weight:700">${['◎','◯','▲','★'][i]||'△'}</span> ${x.horse_no} ${x.horse||x.name}</div>`).join('')}</p>
-  ${window.NEO.evBlock(r)}${skipLine(r)}<p style="font-family:'JetBrains Mono';font-size:13px;color:#FDE68A">${t}</p></div>`;};
+  ${window.NEO.evBlock(r)}${window.NEO.shadowBlock(r)}${skipLine(r)}<p style="font-family:'JetBrains Mono';font-size:13px;color:#FDE68A">${t}</p></div>`;};
  const sel=window.NEO.selectStrict(races);
  const selIds=new Set(sel.map(r=>r.id));
  const rec=sel.filter(r=>!r.settlement_complete);
@@ -356,5 +388,25 @@ DATA.then(d=>{
   +floor.map(line).join('')+odds.map(line).join('')
   +(gate.length?`<p style="color:#94A3B8">その他ゲート外 ${gate.length}R：${gate.map(x=>esc(x.r.course||'')+esc(x.r.race_no??'')+'R（'+esc(x.s.reason)+'）').join('／')}</p>`:'');
 }).catch(()=>{document.getElementById('skiplist').innerHTML='<p>見送り一覧を取得できませんでした。</p>';});
+</script>
+
+<script>
+/* シャドウ答え合わせ集計（2026-12-28 閣下指示）：表示専用、本番成績と合算しない */
+DATA.then(d=>{
+ const races=(d.races||[]).filter(r=>r.bet_eligible!==false);
+ const agg=(tkKey,stKey)=>{
+  let n=0,cost=0,ret=0;
+  races.forEach(r=>{const t=Array.isArray(r[tkKey])?r[tkKey][0]:r[tkKey];const st=r[stKey];
+   if(t&&st&&st.settlement_complete){n++;cost+=t.cost_yen||0;ret+=st.all_bet_return||0;}});
+  return {n,cost,ret,roi:cost?ret/cost*100:null};
+ };
+ const row=(label,a,note)=>`<div style="display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid rgba(255,255,255,.1);padding:8px 2px;flex-wrap:wrap"><span><b style="color:#7DD3FC">${label}</b><br><span style="color:#94A3B8;font-size:12px">${note}</span></span><span style="font-family:'JetBrains Mono'">本日精算 ${a.n}R／投資 ${a.cost.toLocaleString()}円 → 払戻 ${a.ret.toLocaleString()}円／回収率 ${a.roi==null?'—':a.roi.toFixed(1)+'%'}</span></div>`;
+ const el=document.getElementById('shadowpanel');
+ if(el)el.innerHTML='<p>本紙の印・買い目・厳選は本番34.23。良いシャドウは別枠で併記し、本番成績とは合算しない。各厳選・候補カードにも実買い目を表示。</p>'
+  +row('ALLOC_D 配分最適化',agg('alloc_d','alloc_d_settlement'),'累計83.0%（595R・2026-12-20集計）・100%未満、昇格監査未了')
+  +row('HYBRID 時計・血統統合',agg('hybrid_shadow_tickets','hybrid_shadow_settlement'),'累計82.7%（523R・2026-12-20集計）')
+  +row('フロア傾斜（トリガミ解決）',agg('floor_tilt_shadow','floor_tilt_settlement'),'前方検証中・見送りフラグ付き')
+  +'<p style="color:#94A3B8;font-size:12px">中央芝は市場ベース別枠（1人気軸＋2〜6人気、3連複10点、154R検死97.4% vs 本番23.7%）を該当カードに実買い目で表示。見送り・ゲート外を除く公式対象レースのみ集計。1日の数字で昇格判断はしない。</p>';
+}).catch(()=>{const el=document.getElementById('shadowpanel');if(el)el.innerHTML='<p>シャドウ集計を取得できませんでした。</p>';});
 </script>
 </body></html>
