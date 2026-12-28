@@ -139,15 +139,15 @@ window.NEO=(()=>{
  }
 
  function p2a(r){
-  // P2 A厳選 2026-12-28 閣下承認: 本番軸+本番相手、スコア差>=1 かつ 軸単勝>=1.8倍。
-  // 検証1144R 80.2%→両条件589R(除外48.5%)94.1%。100%未満・前方検証中。表示・選別のみ。
+  // P2 A厳選 2026-12-28 閣下承認: 本番軸+本番相手、厳選判定はスコア差>=1。
+  // 検証1144R 80.2%→差>=1 882R(除外22.9%)88.5%。軸>=1.8倍サブ条件589R・94.1%は参考。100%未満・前方検証中。
   const hs=(r.horses||[]).filter(h=>h&&h.score!=null).slice().sort((a,b)=>((a.rank||99)-(b.rank||99))||((b.score||0)-(a.score||0)));
   const axis=hs[0]||null,second=hs[1]||null;
   const gap=(axis&&second)?Number(axis.score)-Number(second.score):null;
   const odds=(axis&&axis.odds!=null)?Number(axis.odds):null;
-  const ok=gap!=null&&gap>=1&&odds!=null&&odds>=1.8;
+  const ok=gap!=null&&gap>=1;const strong=ok&&odds!=null&&odds>=1.8;
   const t=(r.tickets&&r.tickets[0])||{};
-  return {axis,gap,odds,ok,eligible:ok&&r.bet_eligible!==false&&!t.skip_flag};
+  return {axis,gap,odds,ok,strong,eligible:ok&&r.bet_eligible!==false&&!t.skip_flag};
  }
  function p2aBlock(r){
   const x=p2a(r);
@@ -155,28 +155,23 @@ window.NEO=(()=>{
   const oddsS=x.odds==null?'—':x.odds.toFixed(1)+'倍';
   const verdict=x.eligible?'★ P2 A該当':x.ok?'P2 A該当・見送り':'P2 A外';
   const col=x.eligible?'#FDE68A':'#94A3B8';
-  return `<div class="chips"><span class="chip" style="color:${col}">${verdict}</span><span class="chip">差 ${gapS}</span><span class="chip">軸 ${oddsS}</span></div><details><summary class="note">P2 A条件・検証</summary><p class="note">差1以上＋軸1.8倍以上。検証589R・94.1%（全体1144R・80.2%）。100%未満・前方検証中。表示・選別のみ。</p></details>`;
+  return `<div class="chips"><span class="chip" style="color:${col}">${verdict}</span><span class="chip">差 ${gapS}</span><span class="chip">軸 ${oddsS}</span></div><details><summary class="note">P2 A条件・検証</summary><p class="note">厳選条件は差1以上。検証882R（除外22.9%）・88.5%（全体1144R・80.2%）。軸1.8倍以上589R・94.1%は参考サブ条件。期待値は表示のみで厳選ゲートにしない。100%未満・前方検証中。</p></details>`;
  }
  function reasons(r){
-  const t=(r.tickets&&r.tickets[0])||{},m=metrics(r),rs=[];
-  const px=p2a(r); if(!px.ok)rs.push('P2 A厳選条件外（スコア差'+(px.gap==null?'算出不可':px.gap.toFixed(2))+'／軸オッズ'+(px.odds==null?'算出不可':px.odds.toFixed(1)+'倍')+'、条件は差1以上・軸1.8倍以上）');
-  if(r.race_grade!=='注目レース'&&r.race_grade!=='超おすすめ')rs.push('注目/超おすすめ外（'+(r.race_grade||'—')+'）');
+  // 厳選判定 2026-12-28改: P2 A差>=1 かつ実際に買うレース（ゲート内・見送りなし）。
+  // 期待値推定は悲観側に振れるため表示のみとし、厳選ゲートにしない。
+  const t=(r.tickets&&r.tickets[0])||{},rs=[];
+  const px=p2a(r); if(!px.ok)rs.push('P2 A厳選条件外（スコア差'+(px.gap==null?'算出不可':px.gap.toFixed(2))+'、条件は差1以上）');
   if(r.bet_eligible===false)rs.push('ゲート外'+((r.gate_reasons||[]).length?'（'+r.gate_reasons.join('・')+'）':''));
   if(t.skip_flag==='floor_unmet_skip')rs.push('フロア未達');
   else if(t.skip_flag==='odds_missing_floor_unverified')rs.push('オッズ欠測で最低払戻を検証不可');
   else if(t.skip_flag)rs.push(t.skip_flag);
   if(t.floor_met===false&&!t.skip_flag)rs.push('フロア未達');
-  if(!m)rs.push('期待値算出不可（オッズ欠測等）');
-  else{
-   if(m.ev<0)rs.push('期待値マイナス（推定'+yen(m.ev)+'）');
-   if(m.minProfit==null||m.minProfit<=0)rs.push('的中時最低利益がプラスでない（推定'+yen(m.minProfit)+'）');
-   if(m.trigPct>5)rs.push('トリガミ確率が高い（推定'+pct(m.trigPct)+'）');
-  }
   return rs;
  }
  function selectStrict(races){
   return (races||[]).filter(r=>reasons(r).length===0)
-   .sort((a,b)=>metrics(b).score-metrics(a).score).slice(0,6);
+   .sort((a,b)=>((metrics(b)?.score??-999)-(metrics(a)?.score??-999))||((p2a(b).gap||0)-(p2a(a).gap||0))).slice(0,6);
  }
  function candidates(races){
   // 条件未達でも期待値順の候補を参考表示（厳選ではない・見送り）
@@ -218,6 +213,7 @@ window.NEO=(()=>{
    if(r.floor_tilt_settlement&&r.floor_tilt_settlement.settlement_complete)st=`<br><span style="color:#7DD3FC">答え合わせ：投資 ${(f.cost_yen||0).toLocaleString()}円 → 払戻 ${(r.floor_tilt_settlement.all_bet_return||0).toLocaleString()}円／収支 ${yen(r.floor_tilt_settlement.race_profit)}</span>`;
    parts.push(`<div style="padding:6px 0;border-top:1px solid rgba(56,189,248,.25)"><b style="color:#7DD3FC">シャドウ フロア傾斜（トリガミ解決）</b>（計 ${(f.cost_yen||0).toLocaleString()}円）<br><span style="font-family:'JetBrains Mono';font-size:13px">${f.lines.map(escS).join(' ／ ')}</span><br>期待値 ${f.ev_yen==null?'算出不可':yen(f.ev_yen)}／最低利益 ${f.min_profit==null?'算出不可':yen(f.min_profit)}／トリガミ確率 ${f.trigami_prob_pct==null?'算出不可':pct(f.trigami_prob_pct)}${f.skip_flag?'／見送りフラグ '+escS(f.skip_flag):''}${st}<br><span style="color:#94A3B8;font-size:12px">前方検証中。</span></div>`);
   }
+  line('シャドウ SHD_P2A_TRIO_CONC_V1 3連複集中',r.p2a_trio_conc_shadow,'差1以上＋軸1.8倍以上・同総額を既存3連複へ比例集中。2026-12-29前方開始・300R暫定判定。3連単ゼロは本番に入れない・精算外。',r.p2a_trio_conc_settlement);
   if(!parts.length)return '';
   return `<details style="border:1px solid rgba(56,189,248,.35);border-radius:6px;padding:8px 12px"><summary style="color:#7DD3FC">別枠・シャドウ（検証中）</summary>${parts.join('')}</details>`;
  }
@@ -267,7 +263,7 @@ DATA.then(d=>{
  const cand=window.NEO.candidates(races).filter(r=>!selIds.has(r.id));
  const reasonCounts={};races.forEach(r=>window.NEO.reasons(r).forEach(x=>{const k=x.split('（')[0];reasonCounts[k]=(reasonCounts[k]||0)+1;}));
  const summaryHtml=`<div class="chips"><span class="chip" style="color:#FDE68A">厳選 ${sel.length}R</span><span class="chip">見送り ${races.length-sel.length}R</span><span class="chip">全${races.length}R</span></div>`
-  +`<details><summary class="note">見送り理由・選別条件</summary><p class="note">${Object.entries(reasonCounts).map(([k,v])=>k+' '+v+'R').join('／')||'なし'}<br>P2 A：差1以上＋軸1.8倍以上（589R・94.1%）。超おすすめは参考のみ。</p></details>`;
+  +`<details><summary class="note">見送り理由・選別条件</summary><p class="note">${Object.entries(reasonCounts).map(([k,v])=>k+' '+v+'R').join('／')||'なし'}<br>P2 A厳選：差1以上（882R・除外22.9%・88.5%）。軸1.8倍以上589R・94.1%は参考。期待値は表示のみ。超おすすめは参考のみ。</p></details>`;
  const candHtml=cand.length?`<div class="label" style="margin-top:18px">候補（見送り・参考）</div>`+cand.slice(0,6).map(r=>card(r)+`<p style="color:#EF4444;font-weight:700">⛔ 見送り：${window.NEO.reasons(r).join('／')}</p>`).join(''):'';
  document.getElementById('today').innerHTML=summaryHtml+(rec.length?rec.map(card).join(''):(sel.length?'<p>厳選'+sel.length+'レースは全て確定しました。結果は下の金枠で確認してください。</p>':'<p><b>厳選0R。</b>条件未達のため全て見送り。</p>'))+candHtml;
  const done=races.filter(r=>r.settlement_complete);
