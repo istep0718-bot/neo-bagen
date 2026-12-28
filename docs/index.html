@@ -36,16 +36,16 @@ footer{text-align:center;color:var(--gray);font-size:11px;letter-spacing:.3em;pa
 <p class="tag">中央芝は市場を土台に。<br>ダートは近走の力を活かす。<br><span style="color:#F59E0B;font-weight:700">負けは最小。勝ちは最大。</span></p></header>
 <main>
 <section class="panel wide"><div class="label">TODAY — 本日の厳選（最大6・条件未達は見送り）</div><div id="strictstats"><p>厳選成績集計中…</p></div><div id="today"><p>読み込み中…</p></div></section>
-<section class="panel wide"><div class="label">SELECTED RESULTS — 厳選レースの結果</div><div id="selresults"><p>読み込み中…</p></div></section>
+<section class="panel wide"><div class="label">SELECTED RESULTS — 実際に買って精算した厳選の結果（見送り除外）</div><div id="selresults"><p>読み込み中…</p></div></section>
 <section class="panel wide"><div class="label">ROI PULSE — 厳選・本日</div><canvas id="ecg" height="240"></canvas>
-<p>本日の厳選（最大6・条件未達は見送り）だけの鼓動。200%超はレインボー発光、100%超は青、70%以下は赤、その間は黄。タップで再生。</p>
+<p>実際に買って精算した厳選だけの鼓動。見送りレースは集計に入れない。200%超はレインボー発光、100%超は青、70%以下は赤、その間は黄。タップで再生。</p>
 <div class="label">ROI PULSE TOTAL — 厳選・トータル</div><canvas id="ecg-total" height="240"></canvas>
 <p id="ecg-total-note">厳選トータル集計中…</p></section>
 <section class="panel wide"><div class="label">CENTRAL GUARD — 中央・場別傾向</div>
 <p>中央芝は市場ベース別枠（1人気軸＋2〜6人気相手）を参考に。本番軸は人気薄寄りのため低信頼度注意。</p>
 <p>場別傾向：園田・高知・笠松ダート外枠好走／水沢ダート内枠好走。買い目はトリガミ対策レイヤー適用済み（合成オッズゲート＋傾斜配分）。</p></section>
 <section class="panel half"><div class="label">NEXT TARGET — 次走ロックオン</div><div id="nextrace"><p>読み込み中…</p></div></section>
-<section class="panel half"><div class="label">RECENT PULSE — 厳選の直近確定</div><div id="pulse"><p>読み込み中…</p></div></section>
+<section class="panel half"><div class="label">RECENT PULSE — 実際に買って精算した厳選の直近（見送り除外）</div><div id="pulse"><p>読み込み中…</p></div></section>
 <section class="panel half"><div class="label">A型コア精度</div><div class="num" id="num-axis" data-n="87.1">0<small>%</small></div><p>A型枠の軸3着内率（目標85%・検証371Rの固定値）</p></section>
 <section class="panel half"><div class="label">VS 福来エマ（直近24R）</div><p style="font-family:'JetBrains Mono';font-size:20px">NEO 49.1% <span style="color:#F59E0B">━━━</span> EMA 31.4%</p><p>同一レース対決・回収率（直近24Rの固定スナップショット）</p></section>
 <section class="panel wide"><div class="label">ARIMA 2026 — 有馬記念 的中記録</div>
@@ -181,14 +181,15 @@ window.NEO=(()=>{
    <div style="color:#94A3B8;font-size:12px;margin-top:6px">※実際の単勝オッズからHarville概算した推定値（払戻係数・安全係数0.80込み）。実オッズ変動で変わり、利益保証ではない。投資額 ${m.total.toLocaleString()}円。</div>
   </div>`;
  }
- return {metrics,reasons,selectStrict,candidates,evBlock,yen,pct};
+ function isBought(r){const t=(r.tickets&&r.tickets[0])||{};return r.bet_eligible!==false&&!t.skip_flag;}
+ return {metrics,reasons,selectStrict,candidates,evBlock,yen,pct,isBought};
 })();
 
 // ECG chart
 const ec=document.getElementById('ecg'),ex=ec.getContext('2d');
 let pts=[];const DATA=fetch('https://istep0718-bot.github.io/bagen-keiba/data.json').then(r=>r.json());DATA.then(d=>{let c=0,ret=0;const arr=[];(()=>{const all=d.races||[];const gp=r=>{const h=(r.horses||[]).slice().sort((a,b)=>(a.rank||99)-(b.rank||99));return h.length>1?(h[0].score||0)-(h[1].score||0):0;};
 const sel=new Set(window.NEO.selectStrict(all).map(r=>r.id));
-return all.filter(r=>r.settlement_complete&&sel.has(r.id));})().forEach(r=>{c+=(r.tickets&&r.tickets[0]&&r.tickets[0].cost_yen)||0;ret+=(r.settled_lines||[]).reduce((a,l)=>a+(l.return_yen||0),0);if(c)arr.push(Math.round(ret/c*1000)/10);});if(arr.length>0){pts=arr;requestAnimationFrame(drawECG);}}).catch(()=>{});
+return all.filter(r=>r.settlement_complete&&sel.has(r.id)&&window.NEO.isBought(r));})().forEach(r=>{c+=(r.tickets&&r.tickets[0]&&r.tickets[0].cost_yen)||0;ret+=(r.settled_lines||[]).reduce((a,l)=>a+(l.return_yen||0),0);if(c)arr.push(Math.round(ret/c*1000)/10);});if(arr.length>0){pts=arr;requestAnimationFrame(drawECG);}}).catch(()=>{});
 function rainbow(ctx,x0,x1){const g=ctx.createLinearGradient(x0,0,x1,0);['#FF0000','#FF7F00','#FFFF00','#00FF00','#0000FF','#4B0082','#9400D3'].forEach((c,i,a)=>g.addColorStop(i/(a.length-1),c));return g;}
 function drawECG(t){const w=ec.width=ec.clientWidth*2,h=ec.height=480;ex.clearRect(0,0,w,h);if(!pts.length){ex.fillStyle='#94A3B8';ex.font='24px JetBrains Mono';ex.fillText('厳選確定待ち',14,48);return;}
 ex.strokeStyle='rgba(255,255,255,.08)';for(let i=1;i<6;i++){ex.beginPath();ex.moveTo(0,h*i/6);ex.lineTo(w,h*i/6);ex.stroke();}
@@ -235,7 +236,7 @@ DATA.then(d=>{
   return `<div style="display:flex;justify-content:space-between;gap:12px;${sel?'border:2px solid #F59E0B;background:rgba(245,158,11,.10);border-radius:6px;padding:12px;margin:8px 0':'border-bottom:1px solid rgba(255,255,255,.1);padding:12px 2px'}">
   <span>${sel?'<span style="color:#F59E0B;font-family:JetBrains Mono">★厳選</span> ':''}<b>${r.course} ${r.race_no}R</b> ${r.name||''}<br><span style="color:#94A3B8">着順 ${(r.result_finishes||[]).slice(0,3).join('-')}</span></span>
   <span style="font-family:'JetBrains Mono';color:${win?'#F59E0B':'#94A3B8'};font-size:18px">${ret===0?'外れ':win?'的中プラス':'的中トリガミ'} ${ret.toLocaleString()}円</span></div>`;};
- const selDone=done.filter(r=>selIds.has(r.id));
+ const selDone=done.filter(r=>selIds.has(r.id)&&window.NEO.isBought(r));
  const otherDone=done.filter(r=>!selIds.has(r.id));
  const summary=list=>{const cost=list.reduce((a,r)=>a+((r.tickets&&r.tickets[0]&&r.tickets[0].cost_yen)||0),0);
   const ret=list.reduce((a,r)=>a+(r.settled_lines||[]).reduce((x,l)=>x+(l.return_yen||0),0),0);
@@ -265,7 +266,7 @@ DATA.then(d=>{
  else el.innerHTML='<p>NEXT SESSION STANDBY — 次回開催待機中</p>';
  const gp2=r=>{const h=(r.horses||[]).slice().sort((a,b)=>(a.rank||99)-(b.rank||99));return h.length>1?(h[0].score||0)-(h[1].score||0):0;};
  const selIds2=new Set(window.NEO.selectStrict(races).map(r=>r.id));
- const done=races.filter(r=>r.settlement_complete&&selIds2.has(r.id)).slice(-10);
+ const done=races.filter(r=>r.settlement_complete&&selIds2.has(r.id)&&window.NEO.isBought(r)).slice(-10);
  document.getElementById('pulse').innerHTML='<p style="font-size:24px;letter-spacing:6px">'+done.map(r=>{
   const ret=(r.settled_lines||[]).reduce((a,l)=>a+(l.return_yen||0),0);
   const cost=(r.tickets&&r.tickets[0]&&r.tickets[0].cost_yen)||0;
@@ -278,7 +279,8 @@ fetch('https://istep0718-bot.github.io/bagen-keiba/weekly_summary.json').then(r=
 }).catch(()=>{});
 </script><script>
 fetch('https://istep0718-bot.github.io/bagen-keiba/history.json').then(r=>r.json()).then(d=>{
- const snaps=Object.values(d.snapshots||{}).filter(r=>r.settlement_complete);
+ const isBoughtHist=r=>{const t=(r.tickets&&r.tickets[0])||{};return r.bet_eligible!==false&&!t.skip_flag;};
+ const snaps=Object.values(d.snapshots||{}).filter(r=>r.settlement_complete&&isBoughtHist(r));
  const byDate={};snaps.forEach(r=>{(byDate[r.date]=byDate[r.date]||[]).push(r);});
  let c=0,ret=0;const pts=[];
  Object.keys(byDate).sort().forEach(date=>{
@@ -295,17 +297,17 @@ fetch('https://istep0718-bot.github.io/bagen-keiba/history.json').then(r=>r.json
   x2.beginPath();x2.moveTo(X(i-1),Y(pts[i-1]));x2.lineTo(X(i),Y(v));x2.stroke();}
  x2.shadowBlur=0;x2.fillStyle='#fff';x2.font='bold 30px JetBrains Mono';
  if(pts.length)x2.fillText(pts[pts.length-1]+'%',X(pts.length-1)-60,Y(pts[pts.length-1])-24);
- document.getElementById('ecg-total-note').textContent='旧厳選トータル（2026-12-27以前の旧ロジック再構成・日別最大6レース累計・'+pts.length+'日分）。新厳選は2026-12-28から条件未達を見送り。';
+ document.getElementById('ecg-total-note').textContent='厳選トータル（実際に買って精算したレースだけ集計・見送りは集計に入れない・日別最大6レース累計・'+pts.length+'日分）。';
 
  // 厳選成績常時表示: 旧ロジック再構成（超おすすめ優先+スコア差、各日最大6）で直近7日/累計
  try{
-  const settled=snaps.filter(r=>r.payout_confirmed&&r.cost);
+  const settled=snaps.filter(r=>r.payout_confirmed&&r.cost&&isBoughtHist(r));
   const allSnaps=Object.values(d.snapshots||{}).filter(r=>r.date);
   const byAll={};allSnaps.forEach(r=>{(byAll[r.date]=byAll[r.date]||[]).push(r);});
   const dates=Object.keys(byAll).sort();
   const strictIds=new Set();
   dates.forEach(date=>{
-   const cand=(byAll[date]||[]).filter(r=>r.race_grade==='超おすすめ'||r.race_grade==='注目レース')
+   const cand=(byAll[date]||[]).filter(r=>isBoughtHist(r)&&(r.race_grade==='超おすすめ'||r.race_grade==='注目レース'))
     .sort((a,b)=>(b.race_grade==='超おすすめ')-(a.race_grade==='超おすすめ')||gp(b)-gp(a)).slice(0,6);
    cand.forEach(r=>strictIds.add(r.race_id));
   });
@@ -324,9 +326,9 @@ fetch('https://istep0718-bot.github.io/bagen-keiba/history.json').then(r=>r.json
   const superM=met(settled.filter(r=>r.race_grade==='超おすすめ'&&r.date>='2026-12-15'));
   const el=document.getElementById('strictstats');
   if(el)el.innerHTML=`<div style="border:1px solid rgba(239,68,68,.45);border-radius:6px;padding:10px 12px;margin:10px 0;background:rgba(239,68,68,.05)">
-   <div style="font-weight:700;color:#FCA5A5">厳選成績（旧ロジック再構成・実績）</div>
+   <div style="font-weight:700;color:#FCA5A5">厳選成績（実際に買って精算したレースだけ・見送り除外）</div>
    <p style="font-family:'JetBrains Mono';font-size:14px">${fmt('直近7日',last7)}<br>${fmt('累計',totalM)}<br>${fmt('超おすすめ（12/15以降）',superM)}</p>
-   <p style="color:#94A3B8;font-size:12px">旧厳選は選別が逆効果だったため2026-12-28に廃止。新厳選は最大6・条件未達は見送りで、成績は今後蓄積する。</p></div>`;
+   <p style="color:#94A3B8;font-size:12px">見送りレースは集計に入れない。実際に買って精算した厳選だけを数える。</p></div>`;
  }catch(e){const el=document.getElementById('strictstats');if(el)el.innerHTML='<p>厳選成績を取得できませんでした。</p>';}
 
 }).catch(()=>{document.getElementById('ecg-total-note').textContent='旧厳選トータル取得待ち';const _se=document.getElementById('strictstats');if(_se)_se.innerHTML='<p>厳選成績を取得できませんでした。</p>';});
@@ -345,8 +347,12 @@ DATA.then(d=>{
  const infos=pool.map(r=>({r,s:info(r)})).filter(x=>x.s);
  const floor=infos.filter(x=>x.s.f==='floor_unmet_skip'),odds=infos.filter(x=>x.s.f==='odds_missing_floor_unverified'),gate=infos.filter(x=>!x.s.f);
  const line=x=>`<div style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)"><b style="color:#EF4444">⛔ 見送り（${esc(x.s.label)}）</b> ${esc(x.r.date||'')} ${esc(x.r.course||'')} ${esc(x.r.race_no??'—')}R ${esc(x.r.name||'')}<br><span style="color:#94A3B8;font-size:13px">${esc(x.s.reason)}</span></div>`;
+ const skipSettled=infos.filter(x=>x.r.settlement_complete);
+ const skipCost=skipSettled.reduce((a,x)=>a+((x.r.tickets&&x.r.tickets[0]&&x.r.tickets[0].cost_yen)||x.r.race_cost||0),0);
+ const skipRet=skipSettled.reduce((a,x)=>a+(x.r.settled_lines||[]).reduce((y,l)=>y+(l.return_yen||0),0),0);
+ const skipHypo=skipSettled.length?`<div style="border:1px solid rgba(56,189,248,.45);border-radius:6px;padding:10px 12px;margin:10px 0"><div style="font-weight:700;color:#7DD3FC">別枠：見送りレースを買っていたら（結果検証・集計には入れない）</div><p style="font-family:'JetBrains Mono'">精算済み見送り ${skipSettled.length}R／投資 ${skipCost.toLocaleString()}円 → 払戻 ${skipRet.toLocaleString()}円／収支 ${(skipRet-skipCost>=0?'+':'')+(skipRet-skipCost).toLocaleString()}円／回収率 ${skipCost?(skipRet/skipCost*100).toFixed(1):'—'}%<br>${skipRet-skipCost<0?'結果として見送りは正解（買っていたらマイナス）':'結果として買っていたらプラスだった（見送りで取り逃し）'}</p></div>`:'<p style="color:#94A3B8">別枠：精算済みの見送りレースはまだありません。買っていたらの払戻・収支・回収率は精算後にここへ表示します（集計には入れません）。</p>';
  document.getElementById('skiplist').innerHTML=
-  `<p>全${pool.length}R中、買う ${pool.length-infos.length}R／見送り ${infos.length}R（フロア未達 ${floor.length}R・オッズ欠測 ${odds.length}R・その他ゲート外 ${gate.length}R）。見送りの買い目は記録用で本精算に含まれません。</p>`
+  `<p>全${pool.length}R中、買う ${pool.length-infos.length}R／見送り ${infos.length}R（フロア未達 ${floor.length}R・オッズ欠測 ${odds.length}R・その他ゲート外 ${gate.length}R）。見送りの買い目は記録用で本精算・集計に含まれません。</p>`+skipHypo
   +floor.map(line).join('')+odds.map(line).join('')
   +(gate.length?`<p style="color:#94A3B8">その他ゲート外 ${gate.length}R：${gate.map(x=>esc(x.r.course||'')+esc(x.r.race_no??'')+'R（'+esc(x.s.reason)+'）').join('／')}</p>`:'');
 }).catch(()=>{document.getElementById('skiplist').innerHTML='<p>見送り一覧を取得できませんでした。</p>';});
