@@ -23,6 +23,7 @@ main{max-width:1080px;margin:0 auto;padding:18px 14px 64px;display:grid;grid-tem
 p{color:#E2E8F0;line-height:1.95;font-size:16px;margin:8px 0 0}
 canvas{width:100%;display:block}
 footer{text-align:center;color:var(--gray);font-size:11px;letter-spacing:.3em;padding:0 16px 40px}
+details{margin:8px 0}summary{cursor:pointer;font-weight:700;list-style:none}summary::-webkit-details-marker{display:none}summary:after{content:' ▸';color:#94A3B8}details[open]>summary:after{content:' ▾'}.note{color:#94A3B8;font-size:12px;line-height:1.6}.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chip{border:1px solid var(--line);border-radius:999px;padding:3px 9px;font-family:'JetBrains Mono';font-size:13px}
 @media(max-width:700px){.half,.panel,.wide{grid-column:span 4}.num{font-size:34px;white-space:nowrap}.panel{padding:16px;border-left:3px solid var(--nova)}p{font-size:15px}}
 </style></head><body>
 <div class="bar">SYSTEM <b>ACTIVE</b> // TRACKED -- RACES // MODE DUAL-LAYER ENGINE</div>
@@ -38,23 +39,21 @@ footer{text-align:center;color:var(--gray);font-size:11px;letter-spacing:.3em;pa
 <section class="panel wide"><div class="label">TODAY — 本日の厳選（最大6・条件未達は見送り）</div><div id="strictstats"><p>厳選成績集計中…</p></div><div id="today"><p>読み込み中…</p></div></section>
 <section class="panel wide"><div class="label">SELECTED RESULTS — 実際に買って精算した厳選の結果（見送り除外）</div><div id="selresults"><p>読み込み中…</p></div></section>
 <section class="panel wide"><div class="label">ROI PULSE — 厳選・本日</div><canvas id="ecg" height="240"></canvas>
-<p>実際に買って精算した厳選だけの鼓動。見送りレースは集計に入れない。200%超はレインボー発光、100%超は青、70%以下は赤、その間は黄。タップで再生。</p>
+<details><summary class="note">見方</summary><p class="note">実際に買って精算した厳選だけ。見送り除外。200%超レインボー／100%超青／70%以下赤／他黄。タップ再生。</p></details>
 <div class="label">ROI PULSE TOTAL — 厳選・トータル</div><canvas id="ecg-total" height="240"></canvas>
 <p id="ecg-total-note">厳選トータル集計中…</p></section>
-<section class="panel wide"><div class="label">CENTRAL GUARD — 中央・場別傾向</div>
-<p>中央芝は市場ベース別枠（1人気軸＋2〜6人気相手）を参考に。本番軸は人気薄寄りのため低信頼度注意。</p>
-<p>場別傾向：園田・高知・笠松ダート外枠好走／水沢ダート内枠好走。買い目はトリガミ対策レイヤー適用済み（合成オッズゲート＋傾斜配分）。</p></section>
+<section class="panel wide"><details><summary><span class="label">CENTRAL GUARD — 中央・場別傾向</span></summary>
+<p class="note">中央芝：市場ベース別枠（1人気軸＋2〜6人気）参考。本番軸は低信頼度注意。<br>園田・高知・笠松ダート外枠／水沢ダート内枠が好走。トリガミ対策適用済み。</p></details></section>
 <section class="panel half"><div class="label">NEXT TARGET — 次走ロックオン</div><div id="nextrace"><p>読み込み中…</p></div></section>
 <section class="panel half"><div class="label">RECENT PULSE — 実際に買って精算した厳選の直近（見送り除外）</div><div id="pulse"><p>読み込み中…</p></div></section>
 <section class="panel half"><div class="label">A型コア精度</div><div class="num" id="num-axis" data-n="87.1">0<small>%</small></div><p>A型枠の軸3着内率（目標85%・検証371Rの固定値）</p></section>
 <section class="panel half"><div class="label">VS 福来エマ（直近24R）</div><p style="font-family:'JetBrains Mono';font-size:20px">NEO 49.1% <span style="color:#F59E0B">━━━</span> EMA 31.4%</p><p>同一レース対決・回収率（直近24Rの固定スナップショット）</p></section>
-<section class="panel wide"><div class="label">ARIMA 2026 — 有馬記念 的中記録</div>
-<p><b style="color:#F59E0B">3連複 1-2-15 的中・プラス</b>（2026-12-27 中山11R・稍重）。軸ペア1・2・11流し＋7〜9人気前走GI穴（14・15・16）入り別枠②の形が正解だった。1レースで係数・閾値は変えない。</p></section>
+<section class="panel wide"><details><summary><span class="label">ARIMA 2026 — 的中記録</span> <b style="color:#F59E0B">1-2-15 的中</b></summary>
+<p class="note">2026-12-27 中山11R・稍重。別枠②（軸1・2・11＋穴14・15・16）。1レースで係数は変えない。</p></details></section>
 <section class="panel wide"><div class="label">SKIP LIST — 見送りレース（買わない理由）</div><div id="skiplist"><p>読み込み中…</p></div></section>
 <section class="panel wide"><div class="label">SHADOW — 別枠・シャドウ（本番とは分けて読む／検証中）</div><div id="shadowpanel"><p>読み込み中…</p></div></section>
-<section class="panel wide"><div class="label">TRIGAMI GUARD — トリガミ解決</div>
-<p>本番：合成オッズゲート＋傾斜配分（A型3連複700円＋3連単500円＝1,200円／B型900円、複勝なし）。シャドウ：フロア確保＋本線傾斜（A型1.2倍・B型1.3倍下限）／状態ベースEV／見送りフラグを元祖で検証中。基準（300R・ROI改善・トリガミ減・DD悪化なし）クリアで本番昇格。</p>
-<p>中央芝は本番154R回収率23.7%に対し市場ベース別枠97.4%。中央は市場アンカー＋残差、地方は現行維持で分離する。</p></section>
+<section class="panel wide"><details><summary><span class="label">TRIGAMI GUARD — トリガミ解決</span></summary>
+<p class="note">本番：A型1,200円／B型900円、合成オッズ＋傾斜配分。<br>シャドウ検証中。昇格基準：300R・ROI改善・トリガミ減・DD悪化なし。<br>中央芝：本番23.7%／市場別枠97.4%（154R）。</p></details></section>
 </main><footer>NEO BAGEN — 2027 常勝体制へ</footer>
 <script>
 // supernova on load + tap
@@ -152,10 +151,11 @@ window.NEO=(()=>{
  }
  function p2aBlock(r){
   const x=p2a(r);
-  const gapS=x.gap==null?'算出不可':x.gap.toFixed(2);
-  const oddsS=x.odds==null?'算出不可（オッズ欠測）':x.odds.toFixed(1)+'倍';
-  const verdict=x.eligible?'★ P2 A厳選に該当':x.ok?'P2 A条件該当だが見送り・ゲート外で厳選対象外':'P2 A厳選条件外';
-  return `<div style="border:1px solid rgba(245,158,11,.55);border-radius:6px;padding:10px 12px;margin:8px 0;background:rgba(245,158,11,.06)"><div style="font-weight:700;color:#FDE68A">${verdict}（本番軸＋本番相手）</div><div style="font-family:'JetBrains Mono';font-size:13px;margin-top:4px">条件：スコア差1以上 かつ 軸単勝オッズ1.8倍以上／このレース：スコア差 ${gapS}・軸オッズ ${oddsS}</div><div style="color:#94A3B8;font-size:12px;margin-top:4px">検証1144R：全体80.2%→差1以上882R（除外22.9%）88.5%→両条件589R（除外48.5%）94.1%。100%未満・前方検証中。表示・選別のみでモデル・軸・本番買い目は不変。</div></div>`;
+  const gapS=x.gap==null?'—':x.gap.toFixed(2);
+  const oddsS=x.odds==null?'—':x.odds.toFixed(1)+'倍';
+  const verdict=x.eligible?'★ P2 A該当':x.ok?'P2 A該当・見送り':'P2 A外';
+  const col=x.eligible?'#FDE68A':'#94A3B8';
+  return `<div class="chips"><span class="chip" style="color:${col}">${verdict}</span><span class="chip">差 ${gapS}</span><span class="chip">軸 ${oddsS}</span></div><details><summary class="note">P2 A条件・検証</summary><p class="note">差1以上＋軸1.8倍以上。検証589R・94.1%（全体1144R・80.2%）。100%未満・前方検証中。表示・選別のみ。</p></details>`;
  }
  function reasons(r){
   const t=(r.tickets&&r.tickets[0])||{},m=metrics(r),rs=[];
@@ -185,22 +185,10 @@ window.NEO=(()=>{
  }
  function evBlock(r){
   const m=metrics(r);
-  if(!m)return '<div style="border:1px solid rgba(239,68,68,.5);border-radius:6px;padding:10px;margin:8px 0;color:#FCA5A5">期待値：算出不可（オッズ欠測等）― 推定不能のため厳選に入れない</div>';
-  const evColor=m.ev>=0?'#38BDF8':'#EF4444';
-  return `<div style="border:1px solid rgba(245,158,11,.45);border-radius:6px;padding:10px 12px;margin:8px 0;background:rgba(245,158,11,.05)">
-   <div style="font-weight:700;color:#FDE68A">当たればこのくらい（推定）</div>
-   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px 14px;font-family:'JetBrains Mono';font-size:14px;margin-top:6px">
-    <span>期待値 <b style="color:${evColor}">${yen(m.ev)}</b></span>
-    <span>期待ROI <b style="color:${evColor}">${pct(m.expRoi)}</b></span>
-    <span>的中率（推定） ${pct(m.hitPct)}</span>
-    <span>トリガミ確率（的中時・推定） ${pct(m.trigPct)}</span>
-    <span>的中時利益 平均 ${yen(m.avgProfit)}</span>
-    <span>的中時利益 最低 ${yen(m.minProfit)}</span>
-    <span>的中時利益 最大 ${yen(m.maxProfit)}</span>
-    <span>相手カバー率 ${pct(m.coverage,0)}</span>
-   </div>
-   <div style="color:#94A3B8;font-size:12px;margin-top:6px">※実際の単勝オッズからHarville概算した推定値（払戻係数・安全係数0.80込み）。実オッズ変動で変わり、利益保証ではない。投資額 ${m.total.toLocaleString()}円。</div>
-  </div>`;
+  if(!m)return '<div class="chips"><span class="chip" style="color:#FCA5A5">期待値 算出不可</span></div>';
+  const c=m.ev>=0?'#38BDF8':'#EF4444';
+  return `<div class="chips"><span class="chip">期待値 <b style="color:${c}">${yen(m.ev)}</b></span><span class="chip">期待ROI <b style="color:${c}">${pct(m.expRoi)}</b></span><span class="chip">的中率 ${pct(m.hitPct)}</span><span class="chip">的中時 平均 ${yen(m.avgProfit)}</span></div>
+  <details><summary class="note">当たればこのくらい・詳細（推定）</summary><p class="note">的中時 最低 ${yen(m.minProfit)}／最大 ${yen(m.maxProfit)}<br>トリガミ確率 ${pct(m.trigPct)}／相手カバー ${pct(m.coverage,0)}／投資 ${m.total.toLocaleString()}円<br>実オッズから概算。保証なし。</p></details>`;
  }
 
  function escS(x){return String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
@@ -219,19 +207,19 @@ window.NEO=(()=>{
    if(byPop.length>=6){
     const axis=byPop[0],partners=byPop.slice(1,6),combos=[];
     for(let i=0;i<partners.length;i++)for(let j=i+1;j<partners.length;j++)combos.push(axis.horse_no+'-'+partners[i].horse_no+'-'+partners[j].horse_no);
-    parts.push(`<div style="padding:6px 0"><b style="color:#7DD3FC">別枠・中央芝市場ベース参考</b>（1人気軸 ${axis.horse_no} ${escS(axis.horse||axis.name||'')}－2〜6人気相手、3連複10点・1,000円換算）<br><span style="font-family:'JetBrains Mono';font-size:13px">${combos.join(' ／ ')}</span><br><span style="color:#94A3B8;font-size:12px">中央芝154R検死で回収率97.4%（本番23.7%）。前方検証中・本番精算外・利益保証なし。中山/有馬型では弱い（中山47.4%）。表示時点の人気が基準。</span></div>`);
+    parts.push(`<div style="padding:6px 0"><b style="color:#7DD3FC">別枠・中央芝市場ベース参考</b>（1人気軸 ${axis.horse_no} ${escS(axis.horse||axis.name||'')}－2〜6人気相手、3連複10点・1,000円換算）<br><span style="font-family:'JetBrains Mono';font-size:13px">${combos.join(' ／ ')}</span><br><span style="color:#94A3B8;font-size:12px">154R・97.4%（本番23.7%）。中山47.4%。精算外。</span></div>`);
    }else parts.push('<div style="padding:6px 0"><b style="color:#7DD3FC">別枠・中央芝市場ベース参考</b>：人気データ不足で算出不可（推測で埋めない）。</div>');
   }
-  line('シャドウ ALLOC_D 配分最適化',r.alloc_d,'2026-12-20集計595R・回収率83.0%で本番を上回るが100%未満。昇格監査未了・本番精算外。',r.alloc_d_settlement);
-  line('シャドウ HYBRID 時計・血統統合',r.hybrid_shadow_tickets,'2026-12-20集計523R・回収率82.7%。本番精算外。',r.hybrid_shadow_settlement);
+  line('シャドウ ALLOC_D 配分最適化',r.alloc_d,'595R・83.0%。監査未了・精算外。',r.alloc_d_settlement);
+  line('シャドウ HYBRID 時計・血統統合',r.hybrid_shadow_tickets,'523R・82.7%。精算外。',r.hybrid_shadow_settlement);
   const f=Array.isArray(r.floor_tilt_shadow)?r.floor_tilt_shadow[0]:r.floor_tilt_shadow;
   if(f&&Array.isArray(f.lines)&&f.lines.length){
    let st='';
    if(r.floor_tilt_settlement&&r.floor_tilt_settlement.settlement_complete)st=`<br><span style="color:#7DD3FC">答え合わせ：投資 ${(f.cost_yen||0).toLocaleString()}円 → 払戻 ${(r.floor_tilt_settlement.all_bet_return||0).toLocaleString()}円／収支 ${yen(r.floor_tilt_settlement.race_profit)}</span>`;
-   parts.push(`<div style="padding:6px 0;border-top:1px solid rgba(56,189,248,.25)"><b style="color:#7DD3FC">シャドウ フロア傾斜（トリガミ解決）</b>（計 ${(f.cost_yen||0).toLocaleString()}円）<br><span style="font-family:'JetBrains Mono';font-size:13px">${f.lines.map(escS).join(' ／ ')}</span><br>期待値 ${f.ev_yen==null?'算出不可':yen(f.ev_yen)}／最低利益 ${f.min_profit==null?'算出不可':yen(f.min_profit)}／トリガミ確率 ${f.trigami_prob_pct==null?'算出不可':pct(f.trigami_prob_pct)}${f.skip_flag?'／見送りフラグ '+escS(f.skip_flag):''}${st}<br><span style="color:#94A3B8;font-size:12px">全レース記録・前方検証中。本番買い目は不変。</span></div>`);
+   parts.push(`<div style="padding:6px 0;border-top:1px solid rgba(56,189,248,.25)"><b style="color:#7DD3FC">シャドウ フロア傾斜（トリガミ解決）</b>（計 ${(f.cost_yen||0).toLocaleString()}円）<br><span style="font-family:'JetBrains Mono';font-size:13px">${f.lines.map(escS).join(' ／ ')}</span><br>期待値 ${f.ev_yen==null?'算出不可':yen(f.ev_yen)}／最低利益 ${f.min_profit==null?'算出不可':yen(f.min_profit)}／トリガミ確率 ${f.trigami_prob_pct==null?'算出不可':pct(f.trigami_prob_pct)}${f.skip_flag?'／見送りフラグ '+escS(f.skip_flag):''}${st}<br><span style="color:#94A3B8;font-size:12px">前方検証中。</span></div>`);
   }
   if(!parts.length)return '';
-  return `<div style="border:1px solid rgba(56,189,248,.45);border-radius:6px;padding:10px 12px;margin:8px 0;background:rgba(56,189,248,.05)"><div style="font-weight:700;color:#7DD3FC">別枠・シャドウ（本番とは分けて読む）検証中</div>${parts.join('')}</div>`;
+  return `<details style="border:1px solid rgba(56,189,248,.35);border-radius:6px;padding:8px 12px"><summary style="color:#7DD3FC">別枠・シャドウ（検証中）</summary>${parts.join('')}</details>`;
  }
  function isBought(r){const t=(r.tickets&&r.tickets[0])||{};return r.bet_eligible!==false&&!t.skip_flag;}
  return {metrics,reasons,selectStrict,candidates,evBlock,shadowBlock,yen,pct,isBought,p2a,p2aBlock};
@@ -268,8 +256,8 @@ DATA.then(d=>{
  const card=r=>{const h=(r.horses||[]).slice().sort((a,b)=>(a.rank||99)-(b.rank||99)).slice(0,4);
   const t=(r.tickets&&r.tickets[0]&&r.tickets[0].lines||[]).map(l=>`<div style="padding:4px 0">${l}</div>`).join('');
   const superB=r.race_grade==='超おすすめ';
-  return `<div style="border:1px solid ${superB?'#F59E0B':'rgba(255,255,255,.12)'};border-radius:6px;padding:16px;margin:12px 0;background:${superB?'rgba(245,158,11,.08)':'transparent'}">
-  <div style="font-family:'JetBrains Mono';color:${superB?'#F59E0B':'#38BDF8'};letter-spacing:.2em">${superB?'⚠ 超おすすめ（参考・優先なし／直近成績低迷）':'注目レース'} ${r.course} ${r.race_no}R ${r.post_time||''}</div>
+  return `<div style="border:1px solid ${superB?'#F59E0B':'rgba(255,255,255,.12)'};border-radius:6px;padding:12px;margin:10px 0;background:${superB?'rgba(245,158,11,.08)':'transparent'}">
+  <div style="font-family:'JetBrains Mono';color:${superB?'#F59E0B':'#38BDF8'};letter-spacing:.2em">${superB?'⚠ 超おすすめ・参考':'注目'} ${r.course} ${r.race_no}R ${r.post_time||''}</div>
   <div style="font-size:20px;font-weight:700;margin:6px 0">${r.name||''} <span style="color:#94A3B8;font-size:14px">${r.surface||''}${r.distance_m||''}m</span></div>
   <p>${h.map((x,i)=>`<div style="padding:5px 6px;font-size:16px;${i===0?'background:rgba(245,158,11,.10);border-radius:4px':''}"><span style="color:#F59E0B;font-weight:700">${['◎','◯','▲','★'][i]||'△'}</span> ${x.horse_no} ${x.horse||x.name}</div>`).join('')}</p>
   ${window.NEO.p2aBlock(r)}${window.NEO.evBlock(r)}${window.NEO.shadowBlock(r)}${skipLine(r)}<p style="font-family:'JetBrains Mono';font-size:13px;color:#FDE68A">${t}</p></div>`;};
@@ -278,10 +266,10 @@ DATA.then(d=>{
  const rec=sel.filter(r=>!r.settlement_complete);
  const cand=window.NEO.candidates(races).filter(r=>!selIds.has(r.id));
  const reasonCounts={};races.forEach(r=>window.NEO.reasons(r).forEach(x=>{const k=x.split('（')[0];reasonCounts[k]=(reasonCounts[k]||0)+1;}));
- const summaryHtml=`<p style="font-family:'JetBrains Mono';color:#FDE68A">本日の厳選 ${sel.length}R（最大6）／全${races.length}R中、条件未達で見送り ${races.length-sel.length}R</p>`
-  +`<p style="color:#94A3B8;font-size:13px">見送り理由（重複あり）：${Object.entries(reasonCounts).map(([k,v])=>k+' '+v+'R').join('／')||'なし'}。超おすすめは優先せず警告付き参考表示。厳選条件にP2 A（スコア差1以上・軸オッズ1.8倍以上、検証589R・94.1%）を追加。選別順位は期待ROI・最低払戻・相手カバー率・トリガミ確率・スコア差で決定。</p>`;
- const candHtml=cand.length?`<div class="label" style="margin-top:18px">候補（条件未達・見送り／期待値順・参考）</div>`+cand.slice(0,6).map(r=>card(r)+`<p style="color:#EF4444;font-weight:700">⛔ 厳選見送り理由：${window.NEO.reasons(r).join('／')}</p>`).join(''):'';
- document.getElementById('today').innerHTML=summaryHtml+(rec.length?rec.map(card).join(''):(sel.length?'<p>厳選'+sel.length+'レースは全て確定しました。結果は下の金枠で確認してください。</p>':'<p><b>本日の厳選は0レースです。</b>条件を満たすレースがないため、無理に6レース埋めず全て見送ります。</p>'))+candHtml;
+ const summaryHtml=`<div class="chips"><span class="chip" style="color:#FDE68A">厳選 ${sel.length}R</span><span class="chip">見送り ${races.length-sel.length}R</span><span class="chip">全${races.length}R</span></div>`
+  +`<details><summary class="note">見送り理由・選別条件</summary><p class="note">${Object.entries(reasonCounts).map(([k,v])=>k+' '+v+'R').join('／')||'なし'}<br>P2 A：差1以上＋軸1.8倍以上（589R・94.1%）。超おすすめは参考のみ。</p></details>`;
+ const candHtml=cand.length?`<div class="label" style="margin-top:18px">候補（見送り・参考）</div>`+cand.slice(0,6).map(r=>card(r)+`<p style="color:#EF4444;font-weight:700">⛔ 見送り：${window.NEO.reasons(r).join('／')}</p>`).join(''):'';
+ document.getElementById('today').innerHTML=summaryHtml+(rec.length?rec.map(card).join(''):(sel.length?'<p>厳選'+sel.length+'レースは全て確定しました。結果は下の金枠で確認してください。</p>':'<p><b>厳選0R。</b>条件未達のため全て見送り。</p>'))+candHtml;
  const done=races.filter(r=>r.settlement_complete);
  const row=r=>{const ret=(r.settled_lines||[]).reduce((a,l)=>a+(l.return_yen||0),0);
   const cost=(r.tickets&&r.tickets[0]&&r.tickets[0].cost_yen)||0;const win=ret>cost;const sel=selIds.has(r.id);
