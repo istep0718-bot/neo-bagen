@@ -153,13 +153,16 @@ window.NEO=(()=>{
   const x=p2a(r);
   const gapS=x.gap==null?'—':x.gap.toFixed(2);
   const oddsS=x.odds==null?'—':x.odds.toFixed(1)+'倍';
-  const verdict=x.eligible?'★ P2 A該当':x.ok?'P2 A該当・見送り':'P2 A外';
+  const verdict=r.strict_fixed===true?'★ 厳選（朝固定'+(r.strict_fixed_rank?' '+r.strict_fixed_rank+'/6':'')+'）':r.strict_fixed===false?'厳選外（朝固定）':x.eligible?'★ P2 A該当':x.ok?'P2 A該当・見送り':'P2 A外';
   const col=x.eligible?'#FDE68A':'#94A3B8';
   return `<div class="chips"><span class="chip" style="color:${col}">${verdict}</span><span class="chip">差 ${gapS}</span><span class="chip">軸 ${oddsS}</span></div><details><summary class="note">P2 A条件・検証</summary><p class="note">厳選条件は差1以上。検証882R（除外22.9%）・88.5%（全体1144R・80.2%）。軸1.8倍以上589R・94.1%は参考サブ条件。期待値は表示のみで厳選ゲートにしない。100%未満・前方検証中。</p></details>`;
  }
  function reasons(r){
   // 厳選判定 2026-12-28改: P2 A差>=1 かつ実際に買うレース（ゲート内・見送りなし）。
   // 期待値推定は悲観側に振れるため表示のみとし、厳選ゲートにしない。
+  // 2026-12-29改: 朝固定済み（bot.py strict_fixed）は日中再選別しない。
+  if(r.strict_fixed===true)return [];
+  if(r.strict_fixed===false)return ['朝固定厳選外（日中は再選別しない）'];
   const t=(r.tickets&&r.tickets[0])||{},rs=[];
   const px=p2a(r); if(!px.ok)rs.push('P2 A厳選条件外（スコア差'+(px.gap==null?'算出不可':px.gap.toFixed(2))+'、条件は差1以上）');
   if(r.bet_eligible===false)rs.push('ゲート外'+((r.gate_reasons||[]).length?'（'+r.gate_reasons.join('・')+'）':''));
@@ -169,9 +172,17 @@ window.NEO=(()=>{
   if(t.floor_met===false&&!t.skip_flag)rs.push('フロア未達');
   return rs;
  }
- function selectStrict(races){
-  // 2026-12-29修正: 並びは期待値合成順ではなくスコア差順（新聞と統一）。
-  // 期待値順だと約30分ごとのデータ更新でオッズ変動により厳選が総入れ替えになるため。
+ function selectStrict(races,data){
+  // 2026-12-29改（閣下指示・別改修）: 朝の厳選を1日固定。
+  // bot.py が data.json strict_fixed.today に刻んだIDを正とし、
+  // 日中のオッズ変動で再選別しない。固定が無い日だけ従来の差順で参考表示。
+  const fixed=data&&data.strict_fixed&&data.strict_fixed.today;
+  if(fixed&&Array.isArray(fixed.race_ids)){
+   const byId=new Map((races||[]).map(r=>[String(r.id),r]));
+   return fixed.race_ids.map(id=>byId.get(String(id))).filter(Boolean);
+  }
+  const flagged=(races||[]).filter(r=>r.strict_fixed===true);
+  if(flagged.length)return flagged.sort((a,b)=>(a.strict_fixed_rank||99)-(b.strict_fixed_rank||99));
   return (races||[]).filter(r=>reasons(r).length===0)
    .sort((a,b)=>((p2a(b).gap||0)-(p2a(a).gap||0))||((metrics(b)?.score??-999)-(metrics(a)?.score??-999))).slice(0,6);
  }
@@ -226,7 +237,7 @@ window.NEO=(()=>{
 // ECG chart
 const ec=document.getElementById('ecg'),ex=ec.getContext('2d');
 let pts=[];const DATA=fetch('https://istep0718-bot.github.io/bagen-keiba/data.json').then(r=>r.json());DATA.then(d=>{let c=0,ret=0;const arr=[];(()=>{const all=d.races||[];const gp=r=>{const h=(r.horses||[]).slice().sort((a,b)=>(a.rank||99)-(b.rank||99));return h.length>1?(h[0].score||0)-(h[1].score||0):0;};
-const sel=new Set(window.NEO.selectStrict(all).map(r=>r.id));
+const sel=new Set(window.NEO.selectStrict(all,d).map(r=>r.id));
 return all.filter(r=>r.settlement_complete&&sel.has(r.id)&&window.NEO.isBought(r));})().forEach(r=>{c+=(r.tickets&&r.tickets[0]&&r.tickets[0].cost_yen)||0;ret+=(r.settled_lines||[]).reduce((a,l)=>a+(l.return_yen||0),0);if(c)arr.push(Math.round(ret/c*1000)/10);});if(arr.length>0){pts=arr;requestAnimationFrame(drawECG);}}).catch(()=>{});
 function rainbow(ctx,x0,x1){const g=ctx.createLinearGradient(x0,0,x1,0);['#FF0000','#FF7F00','#FFFF00','#00FF00','#0000FF','#4B0082','#9400D3'].forEach((c,i,a)=>g.addColorStop(i/(a.length-1),c));return g;}
 function drawECG(t){const w=ec.width=ec.clientWidth*2,h=ec.height=480;ex.clearRect(0,0,w,h);if(!pts.length){ex.fillStyle='#94A3B8';ex.font='24px JetBrains Mono';ex.fillText('厳選確定待ち',14,48);return;}
@@ -259,12 +270,12 @@ DATA.then(d=>{
   <div style="font-size:20px;font-weight:700;margin:6px 0">${r.name||''} <span style="color:#94A3B8;font-size:14px">${r.surface||''}${r.distance_m||''}m</span></div>
   <p>${h.map((x,i)=>`<div style="padding:5px 6px;font-size:16px;${i===0?'background:rgba(245,158,11,.10);border-radius:4px':''}"><span style="color:#F59E0B;font-weight:700">${['◎','◯','▲','★'][i]||'△'}</span> ${x.horse_no} ${x.horse||x.name}</div>`).join('')}</p>
   ${window.NEO.p2aBlock(r)}${window.NEO.evBlock(r)}${window.NEO.shadowBlock(r)}${skipLine(r)}<p style="font-family:'JetBrains Mono';font-size:13px;color:#FDE68A">${t}</p></div>`;};
- const sel=window.NEO.selectStrict(races);
+ const sel=window.NEO.selectStrict(races,d);
  const selIds=new Set(sel.map(r=>r.id));
  const rec=sel.filter(r=>!r.settlement_complete);
  const cand=window.NEO.candidates(races).filter(r=>!selIds.has(r.id));
  const reasonCounts={};races.forEach(r=>window.NEO.reasons(r).forEach(x=>{const k=x.split('（')[0];reasonCounts[k]=(reasonCounts[k]||0)+1;}));
- const summaryHtml=`<div class="chips"><span class="chip" style="color:#FDE68A">厳選 ${sel.length}R</span><span class="chip">見送り ${races.length-sel.length}R</span><span class="chip">全${races.length}R</span><span class="chip">データ ${(d.generated_at||'').slice(5,16).replace('T',' ')}生成・差順</span></div>`
+ const summaryHtml=`<div class="chips"><span class="chip" style="color:#FDE68A">厳選 ${sel.length}R</span><span class="chip">見送り ${races.length-sel.length}R</span><span class="chip">全${races.length}R</span><span class="chip">${d.strict_fixed&&d.strict_fixed.today?'厳選 朝固定 '+(d.strict_fixed.today.fixed_at||'').slice(11,16)+'・日中再選別なし':'厳選 未固定（参考・差順）'}</span><span class="chip">データ ${(d.generated_at||'').slice(5,16).replace('T',' ')}生成</span></div>`
   +`<details><summary class="note">見送り理由・選別条件</summary><p class="note">${Object.entries(reasonCounts).map(([k,v])=>k+' '+v+'R').join('／')||'なし'}<br>P2 A厳選：差1以上（882R・除外22.9%・88.5%）。軸1.8倍以上589R・94.1%は参考。期待値は表示のみ。超おすすめは参考のみ。</p></details>`;
  const candHtml=cand.length?`<div class="label" style="margin-top:18px">候補（見送り・参考）</div>`+cand.slice(0,6).map(r=>card(r)+`<p style="color:#EF4444;font-weight:700">⛔ 見送り：${window.NEO.reasons(r).join('／')}</p>`).join(''):'';
  document.getElementById('today').innerHTML=summaryHtml+(rec.length?rec.map(card).join(''):(sel.length?'<p>厳選'+sel.length+'レースは全て確定しました。結果は下の金枠で確認してください。</p>':'<p><b>厳選0R。</b>条件未達のため全て見送り。</p>'))+candHtml;
@@ -303,7 +314,7 @@ DATA.then(d=>{
   tick();setInterval(tick,1000);}
  else el.innerHTML='<p>NEXT SESSION STANDBY — 次回開催待機中</p>';
  const gp2=r=>{const h=(r.horses||[]).slice().sort((a,b)=>(a.rank||99)-(b.rank||99));return h.length>1?(h[0].score||0)-(h[1].score||0):0;};
- const selIds2=new Set(window.NEO.selectStrict(races).map(r=>r.id));
+ const selIds2=new Set(window.NEO.selectStrict(races,d).map(r=>r.id));
  const done=races.filter(r=>r.settlement_complete&&selIds2.has(r.id)&&window.NEO.isBought(r)).slice(-10);
  document.getElementById('pulse').innerHTML='<p style="font-size:24px;letter-spacing:6px">'+done.map(r=>{
   const ret=(r.settled_lines||[]).reduce((a,l)=>a+(l.return_yen||0),0);
