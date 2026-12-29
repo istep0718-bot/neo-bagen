@@ -170,8 +170,10 @@ window.NEO=(()=>{
   return rs;
  }
  function selectStrict(races){
+  // 2026-12-29修正: 並びは期待値合成順ではなくスコア差順（新聞と統一）。
+  // 期待値順だと約30分ごとのデータ更新でオッズ変動により厳選が総入れ替えになるため。
   return (races||[]).filter(r=>reasons(r).length===0)
-   .sort((a,b)=>((metrics(b)?.score??-999)-(metrics(a)?.score??-999))||((p2a(b).gap||0)-(p2a(a).gap||0))).slice(0,6);
+   .sort((a,b)=>((p2a(b).gap||0)-(p2a(a).gap||0))||((metrics(b)?.score??-999)-(metrics(a)?.score??-999))).slice(0,6);
  }
  function candidates(races){
   // 条件未達でも期待値順の候補を参考表示（厳選ではない・見送り）
@@ -262,7 +264,7 @@ DATA.then(d=>{
  const rec=sel.filter(r=>!r.settlement_complete);
  const cand=window.NEO.candidates(races).filter(r=>!selIds.has(r.id));
  const reasonCounts={};races.forEach(r=>window.NEO.reasons(r).forEach(x=>{const k=x.split('（')[0];reasonCounts[k]=(reasonCounts[k]||0)+1;}));
- const summaryHtml=`<div class="chips"><span class="chip" style="color:#FDE68A">厳選 ${sel.length}R</span><span class="chip">見送り ${races.length-sel.length}R</span><span class="chip">全${races.length}R</span></div>`
+ const summaryHtml=`<div class="chips"><span class="chip" style="color:#FDE68A">厳選 ${sel.length}R</span><span class="chip">見送り ${races.length-sel.length}R</span><span class="chip">全${races.length}R</span><span class="chip">データ ${(d.generated_at||'').slice(5,16).replace('T',' ')}生成・差順</span></div>`
   +`<details><summary class="note">見送り理由・選別条件</summary><p class="note">${Object.entries(reasonCounts).map(([k,v])=>k+' '+v+'R').join('／')||'なし'}<br>P2 A厳選：差1以上（882R・除外22.9%・88.5%）。軸1.8倍以上589R・94.1%は参考。期待値は表示のみ。超おすすめは参考のみ。</p></details>`;
  const candHtml=cand.length?`<div class="label" style="margin-top:18px">候補（見送り・参考）</div>`+cand.slice(0,6).map(r=>card(r)+`<p style="color:#EF4444;font-weight:700">⛔ 見送り：${window.NEO.reasons(r).join('／')}</p>`).join(''):'';
  document.getElementById('today').innerHTML=summaryHtml+(rec.length?rec.map(card).join(''):(sel.length?'<p>厳選'+sel.length+'レースは全て確定しました。結果は下の金枠で確認してください。</p>':'<p><b>厳選0R。</b>条件未達のため全て見送り。</p>'))+candHtml;
