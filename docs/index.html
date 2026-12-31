@@ -225,15 +225,6 @@ window.NEO=(()=>{
    }else parts.push('<div style="padding:6px 0"><b style="color:#7DD3FC">別枠・中央芝市場ベース参考</b>：人気データ不足で算出不可（推測で埋めない）。</div>');
   }
   line('シャドウ v35-B（推定<6.0倍カット）',r.v35_b_shadow,'案Bシャドウ: Line2候補から推定6.0倍未満の安い目だけカット（OOS 114R 回収率106.4%・トリガミ4.8%）。本番は案A（本線推定<4.0倍見送り）。',r.v35_b_shadow_settlement);
-  line('シャドウ ALLOC_D 配分最適化',r.alloc_d,'595R・83.0%。監査未了・精算外。',r.alloc_d_settlement);
-  line('シャドウ HYBRID 時計・血統統合',r.hybrid_shadow_tickets,'523R・82.7%。精算外。',r.hybrid_shadow_settlement);
-  const f=Array.isArray(r.floor_tilt_shadow)?r.floor_tilt_shadow[0]:r.floor_tilt_shadow;
-  if(f&&Array.isArray(f.lines)&&f.lines.length){
-   let st='';
-   if(r.floor_tilt_settlement&&r.floor_tilt_settlement.settlement_complete)st=`<br><span style="color:#7DD3FC">答え合わせ：投資 ${(f.cost_yen||0).toLocaleString()}円 → 払戻 ${(r.floor_tilt_settlement.all_bet_return||0).toLocaleString()}円／収支 ${yen(r.floor_tilt_settlement.race_profit)}</span>`;
-   parts.push(`<div style="padding:6px 0;border-top:1px solid rgba(56,189,248,.25)"><b style="color:#7DD3FC">シャドウ フロア傾斜（トリガミ解決）</b>（計 ${(f.cost_yen||0).toLocaleString()}円）<br><span style="font-family:'JetBrains Mono';font-size:13px">${f.lines.map(escS).join(' ／ ')}</span><br>期待値 ${f.ev_yen==null?'算出不可':yen(f.ev_yen)}／最低利益 ${f.min_profit==null?'算出不可':yen(f.min_profit)}／トリガミ確率 ${f.trigami_prob_pct==null?'算出不可':pct(f.trigami_prob_pct)}${f.skip_flag?'／見送りフラグ '+escS(f.skip_flag):''}${st}<br><span style="color:#94A3B8;font-size:12px">前方検証中。</span></div>`);
-  }
-  line('シャドウ SHD_P2A_TRIO_CONC_V1 3連複集中',r.p2a_trio_conc_shadow,'差1以上＋軸1.8倍以上・同総額を既存3連複へ比例集中。2026-12-29前方開始・300R暫定判定。3連単ゼロは本番に入れない・精算外。',r.p2a_trio_conc_settlement);
   if(!parts.length)return '';
   return `<details style="border:1px solid rgba(56,189,248,.35);border-radius:6px;padding:8px 12px"><summary style="color:#7DD3FC">別枠・シャドウ（検証中）</summary>${parts.join('')}</details>`;
  }
@@ -432,22 +423,25 @@ DATA.then(d=>{
 </script>
 
 <script>
-/* シャドウ答え合わせ集計（2026-12-28 閣下指示）：表示専用、本番成績と合算しない */
+/* v35.1 シャドウ答え合わせ集計：表示専用、本番成績と合算しない */
 DATA.then(d=>{
- const races=(d.races||[]).filter(r=>r.bet_eligible!==false);
- const agg=(tkKey,stKey)=>{
-  let n=0,cost=0,ret=0;
-  races.forEach(r=>{const t=Array.isArray(r[tkKey])?r[tkKey][0]:r[tkKey];const st=r[stKey];
-   if(t&&st&&st.settlement_complete){n++;cost+=t.cost_yen||0;ret+=st.all_bet_return||0;}});
-  return {n,cost,ret,roi:cost?ret/cost*100:null};
+ const lab=d.v35_shadow_lab||{};
+ const l2=lab.line2_trigami_matrix||{};
+ const l1=lab.line1_shadow_matrix||{};
+ const pd=lab.pure_disagree_shadow||{};
+ const row=(label,m,note)=>{
+  const n=(m&&m.races)||0,c=(m&&m.stake_yen)||0,r=(m&&m.return_yen)||0,roi=m&&m.roi_pct!=null?m.roi_pct.toFixed(1)+'%':'—';
+  const hit=m&&m.hit_pct!=null?m.hit_pct.toFixed(1)+'%':'—';
+  return `<div style="display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid rgba(255,255,255,.1);padding:8px 2px;flex-wrap:wrap"><span><b style="color:#7DD3FC">${label}</b><br><span style="color:#94A3B8;font-size:12px">${note}</span></span><span style="font-family:'JetBrains Mono'">前方 ${n}R（的中${hit}）／投資 ${c.toLocaleString()}円 → 払戻 ${r.toLocaleString()}円／ROI ${roi}</span></div>`;
  };
- const row=(label,a,note)=>`<div style="display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid rgba(255,255,255,.1);padding:8px 2px;flex-wrap:wrap"><span><b style="color:#7DD3FC">${label}</b><br><span style="color:#94A3B8;font-size:12px">${note}</span></span><span style="font-family:'JetBrains Mono'">本日精算 ${a.n}R／投資 ${a.cost.toLocaleString()}円 → 払戻 ${a.ret.toLocaleString()}円／回収率 ${a.roi==null?'—':a.roi.toFixed(1)+'%'}</span></div>`;
  const el=document.getElementById('shadowpanel');
- if(el)el.innerHTML='<p>本紙の印・買い目・厳選は本番34.23。良いシャドウは別枠で併記し、本番成績とは合算しない。各厳選・候補カードにも実買い目を表示。</p>'
-  +row('ALLOC_D 配分最適化',agg('alloc_d','alloc_d_settlement'),'累計83.0%（595R・2026-12-20集計）・100%未満、昇格監査未了')
-  +row('HYBRID 時計・血統統合',agg('hybrid_shadow_tickets','hybrid_shadow_settlement'),'累計82.7%（523R・2026-12-20集計）')
-  +row('フロア傾斜（トリガミ解決）',agg('floor_tilt_shadow','floor_tilt_settlement'),'前方検証中・見送りフラグ付き')
-  +'<p style="color:#94A3B8;font-size:12px">中央芝は市場ベース別枠（1人気軸＋2〜6人気、3連複10点、154R検死97.4% vs 本番23.7%）を該当カードに実買い目で表示。見送り・ゲート外を除く公式対象レースのみ集計。1日の数字で昇格判断はしない。</p>';
+ if(el)el.innerHTML='<p>本番は <b>v35.1（Line2案A: 本線推定>=4.0倍＋Line1安定）</b>。旧v34の不要シャドウは廃止し、次の改善候補だけを前方計測中。</p>'
+  +row('案Bシャドウ（Line2 推定<6.0倍カット）',l2.b_cut6,'OOS 114R 回収率106.4%・トリガミ4.8%（案A見送りレースも含む）')
+  +row('案A+B合体（本線>=4.0 & 推定<6.0カット）',l2.ab_combo,'案A通過レースからさらに安い目を除外したハイブリッド検証')
+  +row('案B強化（推定<7.5倍カット）',l2.b_cut75,'OOS 114R トリガミ0%・回収率109.4%（連敗耐性チェック用）')
+  +row('Line1改善シャドウ（1.3〜1.6倍 単勝のみ）',l1.l1_win_13_16,'現行単複の薄利・トリガミ解消テスト（1.1〜1.2倍＆複勝を除外）')
+  +row('純粋ML不一致シャドウ（オッズ1位 ≠ 馬玄純粋1位）',pd.disagree_l2,'OOS参考: 不一致98.0% vs 一致58.2%（過剰人気トリガミ回避テスト）')
+  +'<p style="color:#94A3B8;font-size:12px">詳細は元祖馬玄の「裏モード」タブで日次グラフ・CLV・開催場別成績まで一覧可能。1日の数字で昇格判断はしない。</p>';
 }).catch(()=>{const el=document.getElementById('shadowpanel');if(el)el.innerHTML='<p>シャドウ集計を取得できませんでした。</p>';});
 </script>
 </body></html>
