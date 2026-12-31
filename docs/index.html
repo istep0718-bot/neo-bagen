@@ -186,8 +186,9 @@ window.NEO=(()=>{
   }
   const flagged=(races||[]).filter(r=>r.strict_fixed===true);
   if(flagged.length)return flagged.sort((a,b)=>(a.strict_fixed_rank||99)-(b.strict_fixed_rank||99));
+  const lPrio=x=>x.v35Line==='L2'?2:x.v35Line==='L1'?1:0;
   return (races||[]).filter(r=>reasons(r).length===0)
-   .sort((a,b)=>((p2a(b).gap||0)-(p2a(a).gap||0))||((metrics(b)?.score??-999)-(metrics(a)?.score??-999))).slice(0,6);
+   .sort((a,b)=>{const pa=p2a(a),pb=p2a(b);return (lPrio(pb)-lPrio(pa))||((pb.v35Boost||0)-(pa.v35Boost||0))||((pb.gap||0)-(pa.gap||0))||((metrics(b)?.score??-999)-(metrics(a)?.score??-999));}).slice(0,6);
  }
  function candidates(races){
   // 条件未達でも期待値順の候補を参考表示（厳選ではない・見送り）
