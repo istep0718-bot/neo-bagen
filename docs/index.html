@@ -145,29 +145,32 @@ window.NEO=(()=>{
   const axis=hs[0]||null,second=hs[1]||null;
   const gap=(axis&&second)?Number(axis.score)-Number(second.score):null;
   const odds=(axis&&axis.odds!=null)?Number(axis.odds):null;
-  const ok=gap!=null&&gap>=1;const strong=ok&&odds!=null&&odds>=1.8;
   const t=(r.tickets&&r.tickets[0])||{};
-  return {axis,gap,odds,ok,strong,eligible:ok&&r.bet_eligible!==false&&!t.skip_flag};
+  const v35Line=t.v35_line||null;
+  const v35Boost=t.v35_axis_boost!=null?Number(t.v35_axis_boost):(axis&&axis.v35_boost!=null?Number(axis.v35_boost):null);
+  const ok=(v35Line==='L1'||v35Line==='L2')||(gap!=null&&gap>=1);
+  const strong=(v35Line==='L2')||(ok&&odds!=null&&odds>=1.8);
+  return {axis,gap,odds,ok,strong,v35Line,v35Boost,eligible:ok&&r.bet_eligible!==false&&!t.skip_flag};
  }
  function p2aBlock(r){
   const x=p2a(r);
   const gapS=x.gap==null?'—':x.gap.toFixed(2);
   const oddsS=x.odds==null?'—':x.odds.toFixed(1)+'倍';
-  const verdict=r.strict_fixed===true?'★ 厳選（朝固定'+(r.strict_fixed_rank?' '+r.strict_fixed_rank+'/6':'')+'）':r.strict_fixed===false?'厳選外（朝固定）':x.eligible?'★ P2 A該当':x.ok?'P2 A該当・見送り':'P2 A外';
+  const boostS=x.v35Boost==null?'—':x.v35Boost.toFixed(3)+'x';
+  const lineTag=x.v35Line==='L1'?'Line1 安定(単複)':x.v35Line==='L2'?'Line2 高配当(3連複6点)':'';
+  const verdict=r.strict_fixed===true?'★ 厳選（朝固定'+(r.strict_fixed_rank?' '+r.strict_fixed_rank+'/6':'')+'）':r.strict_fixed===false?'厳選外（朝固定）':x.eligible?(lineTag?'★ '+lineTag:'★ 対象'):x.ok?'条件該当・見送り':'見送り';
   const col=x.eligible?'#FDE68A':'#94A3B8';
-  return `<div class="chips"><span class="chip" style="color:${col}">${verdict}</span><span class="chip">差 ${gapS}</span><span class="chip">軸 ${oddsS}</span></div><details><summary class="note">P2 A条件・検証</summary><p class="note">厳選条件は差1以上。検証882R（除外22.9%）・88.5%（全体1144R・80.2%）。軸1.8倍以上589R・94.1%は参考サブ条件。期待値は表示のみで厳選ゲートにしない。100%未満・前方検証中。</p></details>`;
+  return `<div class="chips"><span class="chip" style="color:${col}">${verdict}</span>${lineTag?`<span class="chip" style="color:#38BDF8">${lineTag}</span>`:''}${x.v35Boost!=null?`<span class="chip">v35ブースト ${boostS}</span>`:`<span class="chip">差 ${gapS}</span>`}<span class="chip">軸 ${oddsS}</span></div><details><summary class="note">v35 2ライン設計・OOS検証</summary><p class="note">Line1（安定・単複）: 軸1.1〜1.6倍・12頭以下・v35ブースト1.00以上。Line2（高配当・3連複6点）: 軸1.8〜3.0倍・12頭以下・v35ブースト1.02以上（OOS 114R 的中50.0%・回収率96.9%・日次プラス12/23日）。障害・帯広・13頭以上・3倍超混戦は見送り。</p></details>`;
  }
  function reasons(r){
-  // 厳選判定 2026-12-28改: P2 A差>=1 かつ実際に買うレース（ゲート内・見送りなし）。
-  // 期待値推定は悲観側に振れるため表示のみとし、厳選ゲートにしない。
-  // 2026-12-29改: 朝固定済み（bot.py strict_fixed）は日中再選別しない。
   if(r.strict_fixed===true)return [];
   if(r.strict_fixed===false)return ['朝固定厳選外（日中は再選別しない）'];
   const t=(r.tickets&&r.tickets[0])||{},rs=[];
-  const px=p2a(r); if(!px.ok)rs.push('P2 A厳選条件外（スコア差'+(px.gap==null?'算出不可':px.gap.toFixed(2))+'、条件は差1以上）');
+  if(t.skip_reason){rs.push(t.skip_reason);return rs;}
+  const px=p2a(r); if(!px.ok)rs.push('v35購入条件外');
   if(r.bet_eligible===false)rs.push('ゲート外'+((r.gate_reasons||[]).length?'（'+r.gate_reasons.join('・')+'）':''));
   if(t.skip_flag==='floor_unmet_skip')rs.push('フロア未達');
-  else if(t.skip_flag==='odds_missing_floor_unverified')rs.push('オッズ欠測で最低払戻を検証不可');
+  else if(t.skip_flag==='odds_missing_floor_unverified')rs.push('オッズ欠測で検証不可');
   else if(t.skip_flag)rs.push(t.skip_flag);
   if(t.floor_met===false&&!t.skip_flag)rs.push('フロア未達');
   return rs;
@@ -261,7 +264,7 @@ ec.addEventListener('pointerdown',()=>requestAnimationFrame(drawECG));
 
 DATA.then(d=>{
  const races=d.races||[];
- const skipLine=r=>{const t=(r.tickets&&r.tickets[0])||{};return t.skip_flag?`<div style="color:#EF4444;font-weight:700;padding:4px 0">⛔ 見送り（${t.skip_flag==='floor_unmet_skip'?'フロア未達':'オッズ欠測'}）― 買わない</div>`:r.bet_eligible===false?`<div style="color:#EF4444;font-weight:700;padding:4px 0">⛔ 見送り（ゲート外）― 買わない</div>`:'';};
+ const skipLine=r=>{const t=(r.tickets&&r.tickets[0])||{};return t.skip_flag?`<div style="color:#EF4444;font-weight:700;padding:4px 0">⛔ 見送り（${escS(t.skip_reason||(t.skip_flag==='floor_unmet_skip'?'フロア未達':'オッズ欠測'))}）― 買わない</div>`:r.bet_eligible===false?`<div style="color:#EF4444;font-weight:700;padding:4px 0">⛔ 見送り（ゲート外）― 買わない</div>`:'';};
  const card=r=>{const h=(r.horses||[]).slice().sort((a,b)=>(a.rank||99)-(b.rank||99)).slice(0,4);
   const t=(r.tickets&&r.tickets[0]&&r.tickets[0].lines||[]).map(l=>`<div style="padding:4px 0">${l}</div>`).join('');
   const superB=r.race_grade==='超おすすめ';
