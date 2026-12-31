@@ -157,10 +157,12 @@ window.NEO=(()=>{
   const gapS=x.gap==null?'—':x.gap.toFixed(2);
   const oddsS=x.odds==null?'—':x.odds.toFixed(1)+'倍';
   const boostS=x.v35Boost==null?'—':x.v35Boost.toFixed(3)+'x';
-  const lineTag=x.v35Line==='L1'?'Line1 安定(単複)':x.v35Line==='L2'?'Line2 高配当(3連複6点)':'';
+  const t=(r.tickets&&r.tickets[0])||{};
+  const minEst=t.v35_l2_min_est_odds!=null?Number(t.v35_l2_min_est_odds):null;
+  const lineTag=x.v35Line==='L1'?'Line1 安定(単複)':x.v35Line==='L2'?'Line2 高配当(案A・3連複6点)':'';
   const verdict=r.strict_fixed===true?'★ 厳選（朝固定'+(r.strict_fixed_rank?' '+r.strict_fixed_rank+'/6':'')+'）':r.strict_fixed===false?'厳選外（朝固定）':x.eligible?(lineTag?'★ '+lineTag:'★ 対象'):x.ok?'条件該当・見送り':'見送り';
   const col=x.eligible?'#FDE68A':'#94A3B8';
-  return `<div class="chips"><span class="chip" style="color:${col}">${verdict}</span>${lineTag?`<span class="chip" style="color:#38BDF8">${lineTag}</span>`:''}${x.v35Boost!=null?`<span class="chip">v35ブースト ${boostS}</span>`:`<span class="chip">差 ${gapS}</span>`}<span class="chip">軸 ${oddsS}</span></div><details><summary class="note">v35 2ライン設計・OOS検証</summary><p class="note">Line1（安定・単複）: 軸1.1〜1.6倍・12頭以下・v35ブースト1.00以上。Line2（高配当・3連複6点）: 軸1.8〜3.0倍・12頭以下・v35ブースト1.02以上（OOS 114R 的中50.0%・回収率96.9%・日次プラス12/23日）。障害・帯広・13頭以上・3倍超混戦は見送り。</p></details>`;
+  return `<div class="chips"><span class="chip" style="color:${col}">${verdict}</span>${lineTag?`<span class="chip" style="color:#38BDF8">${lineTag}</span>`:''}${x.v35Boost!=null?`<span class="chip">v35ブースト ${boostS}</span>`:`<span class="chip">差 ${gapS}</span>`}<span class="chip">軸 ${oddsS}</span>${minEst!=null?`<span class="chip">本線推定 ${minEst.toFixed(1)}倍</span>`:''}</div><details><summary class="note">v35.1 2ライン・案A本番／案Bシャドウ設計</summary><p class="note">Line1（安定・単複）: 軸1.1〜1.6倍・12頭以下・v35ブースト1.00以上。Line2（案A本番・3連複6点）: 軸1.8〜3.0倍・12頭以下・v35ブースト1.02以上かつ本線推定4.0倍以上（ガチガチ戦は見送り／OOS 69R 的中43.5%・回収率102.3%・MaxDD -9,460円）。案B（推定6.0倍未満カット／OOS 114R 回収率106.4%）はシャドウ並走中。</p></details>`;
  }
  function reasons(r){
   if(r.strict_fixed===true)return [];
@@ -222,6 +224,7 @@ window.NEO=(()=>{
     parts.push(`<div style="padding:6px 0"><b style="color:#7DD3FC">別枠・中央芝市場ベース参考</b>（1人気軸 ${axis.horse_no} ${escS(axis.horse||axis.name||'')}－2〜6人気相手、3連複10点・1,000円換算）<br><span style="font-family:'JetBrains Mono';font-size:13px">${combos.join(' ／ ')}</span><br><span style="color:#94A3B8;font-size:12px">154R・97.4%（本番23.7%）。中山47.4%。精算外。</span></div>`);
    }else parts.push('<div style="padding:6px 0"><b style="color:#7DD3FC">別枠・中央芝市場ベース参考</b>：人気データ不足で算出不可（推測で埋めない）。</div>');
   }
+  line('シャドウ v35-B（推定<6.0倍カット）',r.v35_b_shadow,'案Bシャドウ: Line2候補から推定6.0倍未満の安い目だけカット（OOS 114R 回収率106.4%・トリガミ4.8%）。本番は案A（本線推定<4.0倍見送り）。',r.v35_b_shadow_settlement);
   line('シャドウ ALLOC_D 配分最適化',r.alloc_d,'595R・83.0%。監査未了・精算外。',r.alloc_d_settlement);
   line('シャドウ HYBRID 時計・血統統合',r.hybrid_shadow_tickets,'523R・82.7%。精算外。',r.hybrid_shadow_settlement);
   const f=Array.isArray(r.floor_tilt_shadow)?r.floor_tilt_shadow[0]:r.floor_tilt_shadow;
@@ -294,8 +297,10 @@ DATA.then(d=>{
  const reasonCounts={};races.forEach(r=>window.NEO.reasons(r).forEach(x=>{const k=x.split('（')[0];reasonCounts[k]=(reasonCounts[k]||0)+1;}));
  const tw=d.three_way_comparison;
  const twHtml=(tw&&tw.races>0)?`<div style="margin:8px 0;padding:8px 10px;border:1px solid rgba(56,189,248,.3);border-radius:6px;background:rgba(15,23,42,.55);font-size:12px"><b style="color:#7DD3FC">3系統リアル対決（前方 ${tw.races}R）</b><div class="chips" style="margin-top:4px"><span class="chip">オッズ通り 単勝${tw.market_only.win_roi_pct??'—'}% / 3連複${tw.market_only.trio6_roi_pct??'—'}%</span><span class="chip" style="color:#34D399">馬玄純粋(オッズ無視) 単勝${tw.v35_pure.win_roi_pct??'—'}% / 3連複${tw.v35_pure.trio6_roi_pct??'—'}%</span><span class="chip" style="color:#FDE68A">馬玄v35統合 単勝${tw.v35_hybrid.win_roi_pct??'—'}% / 3連複${tw.v35_hybrid.trio6_roi_pct??'—'}%</span></div></div>`:'';
+ const ab=d.v35_ab_comparison;
+ const abHtml=(ab&&((ab.option_a_production&&ab.option_a_production.races>0)||(ab.option_b_shadow&&ab.option_b_shadow.races>0)))?`<div style="margin:8px 0;padding:8px 10px;border:1px solid rgba(250,204,21,.3);border-radius:6px;background:rgba(15,23,42,.55);font-size:12px"><b style="color:#FDE68A">トリガミ対策 案A（本番）vs 案B（シャドウ）前方比較</b><div class="chips" style="margin-top:4px"><span class="chip" style="color:#FDE68A">案A本番(本線>=4.0倍) ${ab.option_a_production.races}R 的中${ab.option_a_production.hit_pct??'—'}% / ROI ${ab.option_a_production.roi_pct??'—'}% / トリガミ${ab.option_a_production.trigami_pct??'—'}% / DD -${(ab.option_a_production.max_dd_yen||0).toLocaleString()}円</span><span class="chip" style="color:#7DD3FC">案Bシャドウ(<6.0倍カット) ${ab.option_b_shadow.races}R 的中${ab.option_b_shadow.hit_pct??'—'}% / ROI ${ab.option_b_shadow.roi_pct??'—'}% / トリガミ${ab.option_b_shadow.trigami_pct??'—'}% / DD -${(ab.option_b_shadow.max_dd_yen||0).toLocaleString()}円</span></div></div>`:'';
  const summaryHtml=`<div class="chips"><span class="chip" style="color:#FDE68A">厳選 ${sel.length}R</span><span class="chip">見送り ${races.length-sel.length}R</span><span class="chip">全${races.length}R</span><span class="chip">${d.strict_fixed&&d.strict_fixed.today?'厳選 朝固定 '+(d.strict_fixed.today.fixed_at||'').slice(11,16)+'・日中再選別なし':'厳選 未固定（参考）'}</span><span class="chip">データ ${(d.generated_at||'').slice(5,16).replace('T',' ')}生成</span></div>`
-  +twHtml+`<details><summary class="note">見送り理由・v35選別条件</summary><p class="note">${Object.entries(reasonCounts).map(([k,v])=>k+' '+v+'R').join('／')||'なし'}<br>v35 2ライン（L1安定単複・L2高配当3連複6点）＋オッズ完全無視ML（v35_pure）並列比較。</p></details>`;
+  +twHtml+abHtml+`<details><summary class="note">見送り理由・v35.1選別条件</summary><p class="note">${Object.entries(reasonCounts).map(([k,v])=>k+' '+v+'R').join('／')||'なし'}<br>v35.1: Line2は案A（本線推定4.0倍未満のガチガチ戦を丸ごと見送り）を本番採用、案B（推定6.0倍未満の安い目だけカット）をシャドウ並走計測。</p></details>`;
  const candHtml=cand.length?`<div class="label" style="margin-top:18px">候補（見送り・参考）</div>`+cand.slice(0,6).map(r=>card(r)+`<p style="color:#EF4444;font-weight:700">⛔ 見送り：${window.NEO.reasons(r).join('／')}</p>`).join(''):'';
  document.getElementById('today').innerHTML=summaryHtml+(rec.length?rec.map(card).join(''):(sel.length?'<p>厳選'+sel.length+'レースは全て確定しました。結果は下の金枠で確認してください。</p>':'<p><b>厳選0R。</b>条件未達のため全て見送り。</p>'))+candHtml;
  const done=races.filter(r=>r.settlement_complete);
