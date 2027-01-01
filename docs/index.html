@@ -229,7 +229,7 @@ window.NEO=(()=>{
   return `<details style="border:1px solid rgba(56,189,248,.35);border-radius:6px;padding:8px 12px"><summary style="color:#7DD3FC">別枠・シャドウ（検証中）</summary>${parts.join('')}</details>`;
  }
  function isBought(r){const t=(r.tickets&&r.tickets[0])||{};return r.bet_eligible!==false&&!t.skip_flag;}
- return {metrics,reasons,selectStrict,candidates,evBlock,shadowBlock,yen,pct,isBought,p2a,p2aBlock};
+ return {metrics,reasons,selectStrict,candidates,evBlock,shadowBlock,yen,pct,isBought,p2a,p2aBlock,escS};
 })();
 
 // ECG chart
@@ -258,6 +258,7 @@ requestAnimationFrame(drawECG);
 ec.addEventListener('pointerdown',()=>requestAnimationFrame(drawECG));
 
 DATA.then(d=>{
+ const escS=window.NEO.escS;
  const races=d.races||[];
  const skipLine=r=>{const t=(r.tickets&&r.tickets[0])||{};return t.skip_flag?`<div style="color:#EF4444;font-weight:700;padding:4px 0">⛔ 見送り（${escS(t.skip_reason||(t.skip_flag==='floor_unmet_skip'?'フロア未達':'オッズ欠測'))}）― 買わない</div>`:r.bet_eligible===false?`<div style="color:#EF4444;font-weight:700;padding:4px 0">⛔ 見送り（ゲート外）― 買わない</div>`:'';};
  const pureBlock=r=>{
@@ -406,18 +407,20 @@ DATA.then(d=>{
  const info=r=>{const t=(r.tickets&&r.tickets[0])||{};const f=t.skip_flag||null;
   if(!f&&r.bet_eligible!==false)return null;
   if(f==='floor_unmet_skip')return{f,label:'フロア未達',reason:'推定払戻比 '+(t.min_payout_ratio_est==null?'算出不可':Number(t.min_payout_ratio_est).toFixed(3)+'倍')+' ＜ 必要 '+(t.floor_ratio_required==null?'—':Number(t.floor_ratio_required).toFixed(2)+'倍')+'／最低利益推定 '+yenS(t.min_profit_est_yen)+'／トリガミ確率 '+(t.trigami_prob_pct_est==null?'算出不可':Number(t.trigami_prob_pct_est).toFixed(1)+'%')+'／EV推定 '+yenS(t.ev_yen_est)};
-  if(f==='odds_missing_floor_unverified')return{f,label:'オッズ欠測',reason:'オッズ未取得で最低払戻を検証できない。最低利益・トリガミ確率：算出不可'};
-  return{f,label:'ゲート外',reason:(r.gate_reasons||[]).join('・')||'ゲート条件未達'};};
+  if(f==='odds_missing_floor_unverified')return{f,label:'オッズ欠測',reason:t.skip_reason||'オッズ未取得で最低払戻を検証できない。最低利益・トリガミ確率：算出不可'};
+  if(f&&String(f).startsWith('v35_'))return{f,label:'v35見送り',reason:t.skip_reason||f};
+  return{f,label:'ゲート外',reason:t.skip_reason||(r.gate_reasons||[]).join('・')||'ゲート条件未達'};};
  const infos=pool.map(r=>({r,s:info(r)})).filter(x=>x.s);
- const floor=infos.filter(x=>x.s.f==='floor_unmet_skip'),odds=infos.filter(x=>x.s.f==='odds_missing_floor_unverified'),gate=infos.filter(x=>!x.s.f);
+ const v35s=infos.filter(x=>x.s.f&&String(x.s.f).startsWith('v35_'));
+ const floor=infos.filter(x=>x.s.f==='floor_unmet_skip'),odds=infos.filter(x=>x.s.f==='odds_missing_floor_unverified'),gate=infos.filter(x=>!x.s.f||(x.s.f!=='floor_unmet_skip'&&x.s.f!=='odds_missing_floor_unverified'&&!String(x.s.f).startsWith('v35_')));
  const line=x=>`<div style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)"><b style="color:#EF4444">⛔ 見送り（${esc(x.s.label)}）</b> ${esc(x.r.date||'')} ${esc(x.r.course||'')} ${esc(x.r.race_no??'—')}R ${esc(x.r.name||'')}<br><span style="color:#94A3B8;font-size:13px">${esc(x.s.reason)}</span></div>`;
  const skipSettled=infos.filter(x=>x.r.settlement_complete);
  const skipCost=skipSettled.reduce((a,x)=>a+((x.r.tickets&&x.r.tickets[0]&&x.r.tickets[0].cost_yen)||x.r.race_cost||0),0);
  const skipRet=skipSettled.reduce((a,x)=>a+(x.r.settled_lines||[]).reduce((y,l)=>y+(l.return_yen||0),0),0);
  const skipHypo=skipSettled.length?`<div style="border:1px solid rgba(56,189,248,.45);border-radius:6px;padding:10px 12px;margin:10px 0"><div style="font-weight:700;color:#7DD3FC">別枠：見送りレースを買っていたら（結果検証・集計には入れない）</div><p style="font-family:'JetBrains Mono'">精算済み見送り ${skipSettled.length}R／投資 ${skipCost.toLocaleString()}円 → 払戻 ${skipRet.toLocaleString()}円／収支 ${(skipRet-skipCost>=0?'+':'')+(skipRet-skipCost).toLocaleString()}円／回収率 ${skipCost?(skipRet/skipCost*100).toFixed(1):'—'}%<br>${skipRet-skipCost<0?'結果として見送りは正解（買っていたらマイナス）':'結果として買っていたらプラスだった（見送りで取り逃し）'}</p></div>`:'<p style="color:#94A3B8">別枠：精算済みの見送りレースはまだありません。買っていたらの払戻・収支・回収率は精算後にここへ表示します（集計には入れません）。</p>';
  document.getElementById('skiplist').innerHTML=
-  `<p>全${pool.length}R中、買う ${pool.length-infos.length}R／見送り ${infos.length}R（フロア未達 ${floor.length}R・オッズ欠測 ${odds.length}R・その他ゲート外 ${gate.length}R）。見送りの買い目は記録用で本精算・集計に含まれません。</p>`+skipHypo
-  +floor.map(line).join('')+odds.map(line).join('')
+  `<p>全${pool.length}R中、買う ${pool.length-infos.length}R／見送り ${infos.length}R（v35条件外 ${v35s.length}R・オッズ欠測 ${odds.length}R・フロア未達 ${floor.length}R・その他ゲート外 ${gate.length}R）。見送りの買い目は記録用で本精算・集計に含まれません。</p>`+skipHypo
+  +v35s.map(line).join('')+floor.map(line).join('')+odds.map(line).join('')
   +(gate.length?`<p style="color:#94A3B8">その他ゲート外 ${gate.length}R：${gate.map(x=>esc(x.r.course||'')+esc(x.r.race_no??'')+'R（'+esc(x.s.reason)+'）').join('／')}</p>`:'');
 }).catch(()=>{document.getElementById('skiplist').innerHTML='<p>見送り一覧を取得できませんでした。</p>';});
 </script>
