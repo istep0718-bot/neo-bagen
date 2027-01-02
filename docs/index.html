@@ -105,6 +105,33 @@ window.NEO=(()=>{
    const ex={};let exTot=0;horses.forEach(h=>{ex[h.horse_no]=Math.exp(((h.score||0)-mx)/6.51);exTot+=ex[h.horse_no];});
    const mdl={};Object.keys(ex).forEach(n=>mdl[n]=ex[n]/exTot);
    const cand=[];
+   const winOnly=items.length>0&&items.every(x=>x.type==='win'&&Array.isArray(x.horses)&&x.horses.length===1);
+   if(winOnly){
+    const hMap=new Map(horses.map(h=>[Number(h.horse_no),h]));
+    let ev=-total,hit=0,trig=0,hitProfit=0,mn=null,mxP=null;
+    for(const x of items){
+     const hno=Number(x.horses[0]),h=hMap.get(hno);
+     if(!h||!(h.odds>1))throw new Error('odds missing');
+     const prob=h.v35_win_prob!=null?Number(h.v35_win_prob):(mdl[hno]||0);
+     if(!(prob>0))throw new Error('prob');
+     const payout=x.stake_yen*Number(h.odds);
+     ev+=prob*payout;
+     hit+=prob;
+     hitProfit+=prob*(payout-total);
+     mn=mn==null?payout-total:Math.min(mn,payout-total);
+     mxP=mxP==null?payout-total:Math.max(mxP,payout-total);
+     if(payout<total)trig+=prob;
+    }
+    if(!total)throw new Error('empty');
+    const ranked=horses.slice().sort((a,b)=>(a.rank||99)-(b.rank||99));
+    const gap=ranked.length>1?(ranked[0].score||0)-(ranked[1].score||0):0;
+    const expRoi=(total+ev)/total*100;
+    const trigPct=hit?trig/hit*100:0;
+    const minRatio=mn==null?null:(mn+total)/total;
+    const score=expRoi*0.60+hit*100*0.25-trigPct*0.50+Math.min(minRatio||0,3)*5;
+    out={total,ev,expRoi,hitPct:hit*100,trigPct,minProfit:mn,maxProfit:mxP,avgProfit:hit?hitProfit/hit:null,coverage:100,gap,minRatio,score};
+    cache.set(key,out);return out;
+   }
    for(const x of items){
     if(x.horses.some(n=>!(n in mkt)))throw new Error('odds missing');
     let pr,f;
@@ -390,7 +417,7 @@ fetch('https://istep0718-bot.github.io/bagen-keiba/weekly_summary.json').then(r=
 }).catch(()=>{});
 </script><script>
 fetch('https://istep0718-bot.github.io/bagen-keiba/history.json').then(r=>r.json()).then(d=>{
- const isBoughtHist=r=>{const t=(r.tickets&&r.tickets[0])||{};return r.bet_eligible!==false&&!t.skip_flag;};
+ const isBoughtHist=r=>{const t=(r.tickets&&r.tickets[0])||{};return r.bet_eligible!==false&&!r.skip_flag&&!t.skip_flag;};
  const snaps=Object.values(d.snapshots||{}).filter(r=>r.settlement_complete&&isBoughtHist(r));
  const byDate={};snaps.forEach(r=>{(byDate[r.date]=byDate[r.date]||[]).push(r);});
  let c=0,ret=0;const pts=[];
