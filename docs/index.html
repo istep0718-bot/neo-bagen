@@ -147,10 +147,12 @@ window.NEO=(()=>{
   const odds=(axis&&axis.odds!=null)?Number(axis.odds):null;
   const t=(r.tickets&&r.tickets[0])||{};
   const v35Line=t.v35_line||null;
-  const v35Boost=t.v35_axis_boost!=null?Number(t.v35_axis_boost):(axis&&axis.v35_boost!=null?Number(axis.v35_boost):null);
-  const ok=(v35Line==='L1'||v35Line==='L2')||(gap!=null&&gap>=1);
-  const strong=(v35Line==='L2')||(ok&&odds!=null&&odds>=1.8);
-  return {axis,gap,odds,ok,strong,v35Line,v35Boost,eligible:ok&&r.bet_eligible!==false&&!t.skip_flag};
+  const targetAxis=(v35Line==='L3'&&Array.isArray(t.v35_l3_picks)&&t.v35_l3_picks.length)?(hs.find(h=>h.horse_no===t.v35_l3_picks[0])||axis):axis;
+  const targetOdds=(targetAxis&&targetAxis.odds!=null)?Number(targetAxis.odds):odds;
+  const v35Boost=t.v35_axis_boost!=null?Number(t.v35_axis_boost):(targetAxis&&targetAxis.v35_boost!=null?Number(targetAxis.v35_boost):null);
+  const ok=(v35Line==='L1'||v35Line==='L2'||v35Line==='L3')||(gap!=null&&gap>=1);
+  const strong=(v35Line==='L2'||v35Line==='L3')||(ok&&targetOdds!=null&&targetOdds>=1.8);
+  return {axis:targetAxis,gap,odds:targetOdds,ok,strong,v35Line,v35Boost,eligible:ok&&r.bet_eligible!==false&&!t.skip_flag};
  }
  function strictTier(rank){
   const n=Number(rank);
@@ -167,21 +169,22 @@ window.NEO=(()=>{
   const boostS=x.v35Boost==null?'—':x.v35Boost.toFixed(3)+'x';
   const t=(r.tickets&&r.tickets[0])||{};
   const minEst=t.v35_l2_min_est_odds!=null?Number(t.v35_l2_min_est_odds):null;
-  const lineTag=x.v35Line==='L1'?'Line1 安定(1.3〜1.6単勝)':x.v35Line==='L2'?'Line2 高配当(案A・3連複6点)':'';
+  const keptCnt=t.v35_l2_kept_count!=null?Number(t.v35_l2_kept_count):null;
+  const lineTag=x.v35Line==='L3'?'Line3 中央ダート(Boost単勝)':x.v35Line==='L2'?('Line2 高配当(案A+B合体'+(keptCnt?`・${keptCnt}点`:'')+')'):x.v35Line==='L1'?'Line1 安定(単勝)':'';
   const rk=rankOverride||(r.strict_fixed===true?r.strict_fixed_rank:null);
   const ti=strictTier(rk);
   const verdict=ti?(ti.short+(r.strict_fixed===true?'（朝固定）':'（参考）')):r.strict_fixed===false?'厳選外（朝固定）':x.eligible?(lineTag?'★ '+lineTag:'★ 対象'):x.ok?'条件該当・見送り':'厳選外';
   const col=ti?ti.border:x.eligible?'#FDE68A':'#94A3B8';
   const driftWarn=Boolean(r.drift_warning||t.drift_warning);
   const driftChip=driftWarn?`<span class="chip" style="color:#FCA5A5;border-color:#EF4444;background:rgba(239,68,68,.18);font-weight:700">⚠ 嫌われ軸警告${(t.axis_early_odds&&x.odds)?` 朝${Number(t.axis_early_odds).toFixed(1)}→${x.odds.toFixed(1)}倍`:''}${t.axis_drift_pct!=null?` (+${Number(t.axis_drift_pct).toFixed(1)}%)`:''}</span>`:'';
-  return `<div class="chips"><span class="chip" style="color:${col};font-weight:700">${verdict}</span>${lineTag?`<span class="chip" style="color:#38BDF8">${lineTag}</span>`:''}${driftChip}${x.v35Boost!=null?`<span class="chip">v36ブースト ${boostS}</span>`:`<span class="chip">差 ${gapS}</span>`}<span class="chip">軸 ${oddsS}</span>${minEst!=null?`<span class="chip">本線推定 ${minEst.toFixed(1)}倍</span>`:''}</div><details><summary class="note">v36 2ライン・案A本番／案Bシャドウ設計</summary><p class="note">Line1（安定・単勝のみ）: 軸1.3〜1.6倍・12頭以下・残差ブースト1.00以上（単勝500円／1.1〜1.2倍の薄利と複勝トリガミを排除）。Line2（案A本番・3連複6点）: 軸1.8〜3.0倍・12頭以下・残差ブースト1.02以上かつ本線推定4.0倍以上（ガチガチ戦は見送り）。案B（推定6.0倍未満カット）および嫌われ軸回避・純粋ML乖離穴馬はシャドウ並走中。</p></details>`;
+  return `<div class="chips"><span class="chip" style="color:${col};font-weight:700">${verdict}</span>${lineTag?`<span class="chip" style="color:#38BDF8">${lineTag}</span>`:''}${driftChip}${x.v35Boost!=null?`<span class="chip">v36.4ブースト ${boostS}</span>`:`<span class="chip">差 ${gapS}</span>`}<span class="chip">${x.v35Line==='L3'?'筆頭':'軸'} ${oddsS}</span>${minEst!=null?`<span class="chip">本線推定 ${minEst.toFixed(1)}倍</span>`:''}</div><details><summary class="note">v36.4 収益最大化2系統（Line2案A+B合体／Line3中央ダートBoost単勝）</summary><p class="note">Line2（案A+B合体・トリガミ0%設計）: 軸1.8〜3.0倍・12頭以下・v36.4ブースト1.02以上・本線推定4.0倍以上から推定7.5倍未満のトリガミ/薄利買い目を自動カット＆朝比+19.7%超上昇の嫌われ軸を自動回避。Line3（中央ダート狙い撃ち）: 中央ダート全頭数（13〜18頭含む）で2.0〜12.0倍×ブースト1.05以上を上位最大2頭・単勝各300円。慢性赤字のLine1（1.3〜1.6倍単勝）と中央芝は本番除外→シャドウ監視専用化。</p></details>`;
  }
  function reasons(r){
   if(r.strict_fixed===true)return [];
   if(r.strict_fixed===false)return ['朝固定厳選外（日中は再選別しない）'];
   const t=(r.tickets&&r.tickets[0])||{},rs=[];
   if(t.skip_reason){rs.push(t.skip_reason);return rs;}
-  const px=p2a(r); if(!px.ok)rs.push('v35購入条件外');
+  const px=p2a(r); if(!px.ok)rs.push('v36購入条件外');
   if(r.bet_eligible===false)rs.push('ゲート外'+((r.gate_reasons||[]).length?'（'+r.gate_reasons.join('・')+'）':''));
   if(t.skip_flag==='floor_unmet_skip')rs.push('フロア未達');
   else if(t.skip_flag==='odds_missing_floor_unverified')rs.push('オッズ欠測で検証不可');
@@ -200,7 +203,7 @@ window.NEO=(()=>{
   }
   const flagged=(races||[]).filter(r=>r.strict_fixed===true);
   if(flagged.length)return flagged.sort((a,b)=>(a.strict_fixed_rank||99)-(b.strict_fixed_rank||99));
-  const lPrio=x=>x.v35Line==='L2'?2:x.v35Line==='L1'?1:0;
+  const lPrio=x=>(x.v35Line==='L2'||x.v35Line==='L3')?2:x.v35Line==='L1'?1:0;
   return (races||[]).filter(r=>reasons(r).length===0)
    .sort((a,b)=>{const pa=p2a(a),pb=p2a(b);return (lPrio(pb)-lPrio(pa))||((pb.v35Boost||0)-(pa.v35Boost||0))||((pb.gap||0)-(pa.gap||0))||((metrics(b)?.score??-999)-(metrics(a)?.score??-999));}).slice(0,6);
  }
@@ -448,6 +451,9 @@ DATA.then(d=>{
   if(f==='floor_unmet_skip')return{f,label:'フロア未達',reason:'推定払戻比 '+(t.min_payout_ratio_est==null?'算出不可':Number(t.min_payout_ratio_est).toFixed(3)+'倍')+' ＜ 必要 '+(t.floor_ratio_required==null?'—':Number(t.floor_ratio_required).toFixed(2)+'倍')+'／最低利益推定 '+yenS(t.min_profit_est_yen)+'／トリガミ確率 '+(t.trigami_prob_pct_est==null?'算出不可':Number(t.trigami_prob_pct_est).toFixed(1)+'%')+'／EV推定 '+yenS(t.ev_yen_est)};
   if(f==='odds_missing_floor_unverified')return{f,label:'オッズ欠測',reason:t.skip_reason||'オッズ未取得で最低払戻を検証できない。最低利益・トリガミ確率：算出不可'};
   if(f==='v36_jra_turf_shadow_only')return{f,label:'中央芝シャドウ専用',reason:t.skip_reason||'中央芝は本番見送り（裏シャドウ継続監視）'};
+  if(f==='v36_drift_axis_skip')return{f,label:'嫌われ軸自動回避',reason:t.skip_reason||'朝オッズ比+19.7%超上昇のため自動見送り'};
+  if(f==='v36_l1_shadow_only')return{f,label:'Line1シャドウ降格',reason:t.skip_reason||'Line1帯（1.3〜1.6単勝）はOOS83%台のため裏シャドウ監視専用化'};
+  if(f==='v36_l2_all_cut_skip')return{f,label:'トリガミ全カット',reason:t.skip_reason||'全6点の推定3連複が7.5倍未満のため自動見送り'};
   if(f&&(String(f).startsWith('v35_')||String(f).startsWith('v36_')))return{f,label:'v36条件外',reason:t.skip_reason||f};
   return{f,label:'ゲート外',reason:t.skip_reason||(r.gate_reasons||[]).join('・')||'ゲート条件未達'};};
  const infos=pool.map(r=>({r,s:info(r)})).filter(x=>x.s);
@@ -460,14 +466,14 @@ DATA.then(d=>{
  const skipRet=skipSettled.reduce((a,x)=>a+(x.r.settled_lines||[]).reduce((y,l)=>y+(l.return_yen||0),0),0);
  const skipHypo=skipSettled.length?`<div style="border:1px solid rgba(56,189,248,.45);border-radius:6px;padding:10px 12px;margin:10px 0"><div style="font-weight:700;color:#7DD3FC">別枠：見送りレースを買っていたら（結果検証・集計には入れない）</div><p style="font-family:'JetBrains Mono'">精算済み見送り ${skipSettled.length}R／投資 ${skipCost.toLocaleString()}円 → 払戻 ${skipRet.toLocaleString()}円／収支 ${(skipRet-skipCost>=0?'+':'')+(skipRet-skipCost).toLocaleString()}円／回収率 ${skipCost?(skipRet/skipCost*100).toFixed(1):'—'}%<br>${skipRet-skipCost<0?'結果として見送りは正解（買っていたらマイナス）':'結果として買っていたらプラスだった（見送りで取り逃し）'}</p></div>`:'<p style="color:#94A3B8">別枠：精算済みの見送りレースはまだありません。買っていたらの払戻・収支・回収率は精算後にここへ表示します（集計には入れません）。</p>';
  document.getElementById('skiplist').innerHTML=
-  `<p>全${pool.length}R中、買う ${pool.length-infos.length}R／見送り ${infos.length}R（v36条件外・中央芝除外含む ${v35s.length}R・オッズ欠測 ${odds.length}R・フロア未達 ${floor.length}R・その他ゲート外 ${gate.length}R）。見送りの買い目は記録用で本精算・集計に含まれません。</p>`+skipHypo
+  `<p>全${pool.length}R中、買う ${pool.length-infos.length}R／見送り ${infos.length}R（v36.4条件外・自動回避含む ${v35s.length}R・オッズ欠測 ${odds.length}R・フロア未達 ${floor.length}R・その他ゲート外 ${gate.length}R）。見送りの買い目は記録用で本精算・集計に含まれません。</p>`+skipHypo
   +v35s.map(line).join('')+floor.map(line).join('')+odds.map(line).join('')
   +(gate.length?`<p style="color:#94A3B8">その他ゲート外 ${gate.length}R：${gate.map(x=>esc(x.r.course||'')+esc(x.r.race_no??'')+'R（'+esc(x.s.reason)+'）').join('／')}</p>`:'');
 }).catch(()=>{document.getElementById('skiplist').innerHTML='<p>見送り一覧を取得できませんでした。</p>';});
 </script>
 
 <script>
-/* v36.1 シャドウ答え合わせ集計：表示専用、本番成績と合算しない */
+/* v36.4 シャドウ答え合わせ集計：表示専用、本番成績と合算しない */
 DATA.then(d=>{
  const lab=d.v35_shadow_lab||{};
  const l2=lab.line2_trigami_matrix||{};
@@ -487,23 +493,23 @@ DATA.then(d=>{
   return `<div style="display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid rgba(255,255,255,.1);padding:8px 2px;flex-wrap:wrap"><span><b style="color:#34D399">${label}</b><br><span style="color:#94A3B8;font-size:12px">${note}</span></span><span style="font-family:'JetBrains Mono'">前方 ${n}頭（的中${hit}）／投資 ${c.toLocaleString()}円 → 払戻 ${r.toLocaleString()}円／ROI ${roi}</span></div>`;
  };
  const el=document.getElementById('shadowpanel');
- if(el)el.innerHTML='<p>本番は <b>v36.1（Line2案A: 本線推定>=4.0倍＋Line1: 1.3〜1.6倍 単勝のみ500円／中央芝は本番除外→シャドウ監視）</b>。旧v34の不要シャドウは廃止し、次の改善候補だけを前方計測中。</p>'
-  +row('案Bシャドウ（Line2 推定<6.0倍カット）',l2.b_cut6,'案A見送りレースも含むLine2全候補から安い目だけカット')
-  +row('案A+B合体（本線>=4.0 & 推定<6.0カット）',l2.ab_combo,'案A通過レースからさらに安い目を除外したハイブリッド検証')
-  +row('案B強化（推定<7.5倍カット）',l2.b_cut75,'トリガミ0%狙い（連敗耐性チェック用）')
-  +row('嫌われ軸回避シャドウ（Line2 案A・ドリフト除外）',df.a_no_drift,'朝オッズ比+10.5%以上上昇した嫌われ軸を除外（OOS参考: ドリフト組34.5% vs 除外後110.9%）')
-  +row('参考: 嫌われ軸（ドリフト組）のみ',df.a_drifted_only,'朝よりオッズが10.5%以上上がった危険軸の実際の成績監視')
-  +row('旧Line1比較（単500＋複300）',l1.l1_legacy_win_place,'v36本番（1.3〜1.6単勝500のみ）と旧単複の同一レース比較')
+ if(el)el.innerHTML='<p>本番は <b>v36.4（F7新モデル＋Line2案A+B合体&lt;7.5倍カット＋嫌われ軸自動回避＋Line3中央ダートBoost単勝／Line1・中央芝はシャドウ降格）</b>。2-Fold OOS統合ROI <b>113.7%</b>（P1 116.1% / P2 110.6%・ex-Top3 102.4%）。</p>'
+  +row('★v36.4昇格: 案A+B合体（本線>=4.0 & 推定<7.5カット）',l2.ab_cut75,'v36.4 Line2本番ルール（トリガミ0%設計・F7 2-Fold OOS 105.1%）')
+  +row('★v36.4昇格: Line3 中央ダートBoost単勝（実精算）',jra.line3_prod,'中央ダート全頭数・2.0〜12.0倍×B>=1.05最大2頭×300円（F7 OOS 145.2%）')
+  +row('案Bシャドウ（Line2 推定<6.0倍カット・全候補）',l2.b_cut6,'案A見送りレースも含むLine2全候補から安い目だけカット')
+  +row('案B強化（推定<7.5倍カット・全候補）',l2.b_cut75,'案A見送り分も含めた<7.5倍カット比較用')
+  +row('嫌われ軸回避（正常オッズ組のみ）',df.a_no_drift,'ドリフト馬を除外したLine2成績')
+  +row('参考: 嫌われ軸（ドリフト組・自動回避の仮想成績含む）',df.a_drifted_only,'朝比+19.7%超上昇で自動回避した危険軸の答え合わせ監視')
+  +row('降格監視: Line1（1.3〜1.6倍 単勝500円）',l1.l1_win_13_16,'OOS83.3%のためv36.4より本番除外→シャドウで止血効果を監視')
   +row('純粋ML不一致シャドウ（オッズ1位 ≠ 馬玄純粋1位）',pd.disagree_l2,'OOS参考: 不一致98.0% vs 一致58.2%（過剰人気トリガミ回避テスト）')
   +rowP('純粋ML乖離穴馬・単勝100円',pv.win_100,'オッズ無視純粋ML 1〜2位 × 市場4人気以下（4〜25倍）の単勝別枠')
   +rowP('純粋ML乖離穴馬・複勝100円（公式払戻）',pv.place_100,'v36精算レースの公式複勝払戻で厳密計測')
   +rowP('純粋ML乖離穴馬・ワイド100円（軸−穴・公式払戻）',pv.wide_axis_value_100,'本命軸−乖離穴馬のワイド1点（公式払戻で厳密計測）')
-  +rowP('【中央ダート】v36 Boost単勝100円（全頭数・13〜18頭含む）',jra.dirt_boost_win_100,'v36ブースト>=1.05 × 2.0〜12.0倍（2-Fold OOS: P1 120.0% / P2 114.6% / 計89頭 117.8%）')
-  +rowP('【中央ダート】多頭数13頭以上・Boost単勝100円',jra.dirt_boost_win_gt12_100,'現行12頭以下ガードと非重複の補完候補（2-Fold OOS: 計71頭 121.4%）')
-  +rowP('【中央ダート】v36 Boost複勝100円（公式払戻）',jra.dirt_boost_place_100,'同条件の公式複勝払戻を厳密計測（OOS参考: 3着内率48.3%）')
-  +row('【中央ダート】1軸→相手5頭 3連複10点（全頭数）',jra.dirt_trio10,'軸1.8〜4.0倍 × ブースト>=1.02（2-Fold OOS: 全頭数93.4% / 13頭以上102.0%）')
+  +rowP('【中央ダート】v36 Boost単勝100円（全頭数シャドウ）',jra.dirt_boost_win_100,'F7 2-Fold OOS: P1 139.0% / P2 142.2% / 計75頭 140.4%（ex-Top3 105.4%）')
+  +rowP('【中央ダート】v36 Boost複勝100円（公式払戻）',jra.dirt_boost_place_100,'同条件の公式複勝払戻を厳密計測')
+  +row('【中央ダート】1軸→相手5頭 3連複10点（全頭数）',jra.dirt_trio10,'軸1.8〜4.0倍 × ブースト>=1.02（2-Fold OOS: 13頭以上114.2%）')
   +row('【中央芝・本番除外分】従来Line1+Line2相当 監視シャドウ',jra.turf_prod_equiv_combined,'本番除外した中央芝を裏で継続計測（新特徴量でプラス化したら再昇格検討）')
-  +'<p style="color:#94A3B8;font-size:12px">詳細は元祖馬玄の「裏モード」タブで日次グラフ・CLV・中央シャドウ詳細・開催場別成績まで一覧可能。1日の数字で昇格判断はしない。</p>';
+  +'<p style="color:#94A3B8;font-size:12px">詳細は元祖馬玄の「裏モード」タブで日次グラフ・CLV・中央ラボ詳細・開催場別成績まで一覧可能。</p>';
 }).catch(()=>{const el=document.getElementById('shadowpanel');if(el)el.innerHTML='<p>シャドウ集計を取得できませんでした。</p>';});
 </script>
 </body></html>
