@@ -275,6 +275,8 @@ DATA.then(d=>{
  const sel=window.NEO.selectStrict(races,d);
  const selIds=new Set(sel.map(r=>r.id));
  const selRankMap=new Map(sel.map((r,idx)=>[String(r.id),idx+1]));
+ const fixedRaceMap=new Map((((d.strict_fixed&&d.strict_fixed.today&&d.strict_fixed.today.races)||[])).map(x=>[String(x.race_id),x]));
+ const fixedAxisNote=r=>{const fx=fixedRaceMap.get(String(r.id));if(!fx||!fx.axis_name)return '';const h0=(r.horses||[]).slice().sort((a,b)=>(a.rank||99)-(b.rank||99))[0];if(h0&&Number(h0.horse_no)===Number(fx.axis_horse_no))return '';return `<div class="chips" style="margin:4px 0"><span class="chip" style="color:#FDE68A;border-color:#F59E0B;background:rgba(245,158,11,.15)">📌 朝固定軸（新聞見出し連動）: ${escS(fx.axis_horse_no)}番 ${escS(fx.axis_name)}${fx.axis_odds_at_fix!=null?'（朝'+fx.axis_odds_at_fix+'倍）':''}</span></div>`;};
  const skipLine=r=>{const t=(r.tickets&&r.tickets[0])||{};return t.skip_flag?`<div style="color:#EF4444;font-weight:700;padding:4px 0">⛔ 見送り（${escS(t.skip_reason||(t.skip_flag==='floor_unmet_skip'?'フロア未達':'オッズ欠測'))}）― 買わない</div>`:r.bet_eligible===false?`<div style="color:#EF4444;font-weight:700;padding:4px 0">⛔ 見送り（ゲート外）― 買わない</div>`:'';};
  const pureBlock=r=>{
   const hs=r.horses||[];
@@ -305,7 +307,7 @@ DATA.then(d=>{
   <div style="font-family:'JetBrains Mono';color:${ti?ti.border:superB?'#F59E0B':'#38BDF8'};letter-spacing:.2em">${superB?'⚠ 超おすすめ・参考':'注目'} ${r.course} ${r.race_no}R ${r.post_time||''}</div>
   <div style="font-size:20px;font-weight:700;margin:6px 0">${r.name||''} <span style="color:#94A3B8;font-size:14px">${r.surface||''}${r.distance_m||''}m</span></div>
   <p>${h.map((x,i)=>`<div style="padding:5px 6px;font-size:16px;${i===0?'background:rgba(245,158,11,.10);border-radius:4px':''}"><span style="color:#F59E0B;font-weight:700">${['◎','◯','▲','★'][i]||'△'}</span> ${x.horse_no} ${x.horse||x.name}</div>`).join('')}</p>
-  ${window.NEO.p2aBlock(r,rk)}${pureBlock(r)}${window.NEO.evBlock(r)}${window.NEO.shadowBlock(r)}${skipLine(r)}<p style="font-family:'JetBrains Mono';font-size:13px;color:#FDE68A">${t}</p></div>`;};
+  ${fixedAxisNote(r)}${window.NEO.p2aBlock(r,rk)}${pureBlock(r)}${window.NEO.evBlock(r)}${window.NEO.shadowBlock(r)}${skipLine(r)}<p style="font-family:'JetBrains Mono';font-size:13px;color:#FDE68A">${t}</p></div>`;};
  const rec=sel.filter(r=>!r.settlement_complete);
  const cand=window.NEO.candidates(races).filter(r=>!selIds.has(r.id));
  const reasonCounts={};races.forEach(r=>window.NEO.reasons(r).forEach(x=>{const k=x.split('（')[0];reasonCounts[k]=(reasonCounts[k]||0)+1;}));
