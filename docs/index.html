@@ -292,22 +292,36 @@ DATA.then(d=>{
   return `<div style="margin:6px 0;padding:6px 8px;border:1px solid rgba(52,211,153,.25);border-radius:4px;background:rgba(15,23,42,.45);font-size:12px"><div class="chips" style="margin:0 0 4px 0">${tag}</div><div>オッズ1位: <b>${mTxt}</b> ／ 馬玄純粋(オッズ無視)1位: <b style="color:#34D399">${pTxt}</b></div>${valHtml}</div>`;
  };
  const card=r=>{const h=(r.horses||[]).slice().sort((a,b)=>(a.rank||99)-(b.rank||99)).slice(0,4);
-  const t=(r.tickets&&r.tickets[0]&&r.tickets[0].lines||[]).map(l=>`<div style="padding:4px 0">${l}</div>`).join('');
+  const tk0=(r.tickets&&r.tickets[0])||{};
+  const t=(tk0.lines||[]).map(l=>`<div style="padding:4px 0">${l}</div>`).join('');
   const rk=selRankMap.get(String(r.id))||(r.strict_fixed===true?r.strict_fixed_rank:null);
   const ti=window.NEO.strictTier(rk);
+  const fx=fixedRaceMap.get(String(r.id));
+  const brakeReasons=Array.isArray(r.strict_brake_reasons)&&r.strict_brake_reasons.length?r.strict_brake_reasons.slice():[];
+  if(ti&&!brakeReasons.length){
+   if(tk0.skip_flag||r.bet_eligible===false)brakeReasons.push('実オッズで見送り転換（'+(tk0.skip_reason||tk0.skip_flag||'条件割れ')+'）');
+   if(r.drift_warning||tk0.drift_warning)brakeReasons.push('嫌われ軸ドリフト警告（+10.5%超上昇）');
+   if(fx&&fx.axis_horse_no!=null&&h[0]&&Number(h[0].horse_no)!==Number(fx.axis_horse_no))brakeReasons.push('軸交代（固定:'+fx.axis_horse_no+'番'+fx.axis_name+' → 現在:'+h[0].horse_no+'番'+(h[0].horse||h[0].name||'')+'）');
+  }
+  const brakeOn=Boolean(ti&&(r.strict_brake||brakeReasons.length));
   const superB=r.race_grade==='超おすすめ';
-  const borderStyle=ti?`2px solid ${ti.border}`:`1px solid ${superB?'#F59E0B':'rgba(255,255,255,.12)'}`;
-  const bgStyle=ti?ti.bg:(superB?'rgba(245,158,11,.08)':'transparent');
-  const shadowStyle=ti?`box-shadow:${ti.glow};`:'';
-  const ribbon=ti
-   ?`<div style="margin:-12px -12px 10px -12px;padding:7px 12px;background:${ti.grad};color:${ti.fg};font-family:'JetBrains Mono',sans-serif;font-weight:900;font-size:13px;letter-spacing:.08em;border-radius:4px 4px 0 0;display:flex;justify-content:space-between;align-items:center"><span>${ti.label}</span><span style="font-size:11px;opacity:.9">${r.strict_fixed===true?'朝固定':'参考順位'}</span></div>`
-   :`<div style="margin:-12px -12px 10px -12px;padding:5px 12px;background:rgba(148,163,184,.12);color:#94A3B8;font-family:'JetBrains Mono',sans-serif;font-weight:700;font-size:11px;letter-spacing:.08em;border-radius:4px 4px 0 0">厳選外（参考・見送り）</div>`;
+  const borderStyle=brakeOn?'2px solid #EF4444':(ti?`2px solid ${ti.border}`:`1px solid ${superB?'#F59E0B':'rgba(255,255,255,.12)'}`);
+  const bgStyle=brakeOn?'rgba(127,29,29,.22)':(ti?ti.bg:(superB?'rgba(245,158,11,.08)':'transparent'));
+  const shadowStyle=brakeOn?'box-shadow:0 0 18px rgba(239,68,68,.38);':(ti?`box-shadow:${ti.glow};`:'');
+  const ribbon=brakeOn
+   ?`<div style="margin:-12px -12px 10px -12px;padding:7px 12px;background:linear-gradient(90deg,#7f1d1d,#dc2626,#ef4444);color:#fff;font-family:'JetBrains Mono',sans-serif;font-weight:900;font-size:13px;letter-spacing:.06em;border-radius:4px 4px 0 0;display:flex;justify-content:space-between;align-items:center"><span>🛑 自動ブレーキ発動｜${ti.short} → 直前見送り転換</span><span style="font-size:11px;opacity:.95">買わない</span></div>`
+   :ti
+    ?`<div style="margin:-12px -12px 10px -12px;padding:7px 12px;background:${ti.grad};color:${ti.fg};font-family:'JetBrains Mono',sans-serif;font-weight:900;font-size:13px;letter-spacing:.08em;border-radius:4px 4px 0 0;display:flex;justify-content:space-between;align-items:center"><span>${ti.label}</span><span style="font-size:11px;opacity:.9">${r.strict_fixed===true?'実オッズ固定':'参考順位'}</span></div>`
+    :`<div style="margin:-12px -12px 10px -12px;padding:5px 12px;background:rgba(148,163,184,.12);color:#94A3B8;font-family:'JetBrains Mono',sans-serif;font-weight:700;font-size:11px;letter-spacing:.08em;border-radius:4px 4px 0 0">厳選外（参考・見送り）</div>`;
+  const brakeBanner=brakeOn
+   ?`<div style="margin:6px 0 8px 0;padding:8px 10px;border:1px solid #EF4444;border-radius:6px;background:rgba(239,68,68,.16);color:#FECACA;font-size:13px;font-weight:700">🛑 直前オッズで見送り転換（購入見送り推奨）：${escS(brakeReasons.join(' ／ '))}</div>`
+   :'';
   return `<div style="border:${borderStyle};border-radius:8px;padding:12px;margin:12px 0;background:${bgStyle};${shadowStyle}">
-  ${ribbon}
-  <div style="font-family:'JetBrains Mono';color:${ti?ti.border:superB?'#F59E0B':'#38BDF8'};letter-spacing:.2em">${superB?'⚠ 超おすすめ・参考':'注目'} ${r.course} ${r.race_no}R ${r.post_time||''}</div>
+  ${ribbon}${brakeBanner}
+  <div style="font-family:'JetBrains Mono';color:${brakeOn?'#FCA5A5':ti?ti.border:superB?'#F59E0B':'#38BDF8'};letter-spacing:.2em">${superB?'⚠ 超おすすめ・参考':'注目'} ${r.course} ${r.race_no}R ${r.post_time||''}</div>
   <div style="font-size:20px;font-weight:700;margin:6px 0">${r.name||''} <span style="color:#94A3B8;font-size:14px">${r.surface||''}${r.distance_m||''}m</span></div>
   <p>${h.map((x,i)=>`<div style="padding:5px 6px;font-size:16px;${i===0?'background:rgba(245,158,11,.10);border-radius:4px':''}"><span style="color:#F59E0B;font-weight:700">${['◎','◯','▲','★'][i]||'△'}</span> ${x.horse_no} ${x.horse||x.name}</div>`).join('')}</p>
-  ${fixedAxisNote(r)}${window.NEO.p2aBlock(r,rk)}${pureBlock(r)}${window.NEO.evBlock(r)}${window.NEO.shadowBlock(r)}${skipLine(r)}<p style="font-family:'JetBrains Mono';font-size:13px;color:#FDE68A">${t}</p></div>`;};
+  ${fixedAxisNote(r)}${window.NEO.p2aBlock(r,rk)}${pureBlock(r)}${window.NEO.evBlock(r)}${window.NEO.shadowBlock(r)}${skipLine(r)}<p style="font-family:'JetBrains Mono';font-size:13px;color:${brakeOn?'#94A3B8':'#FDE68A'};${brakeOn?'text-decoration:line-through;opacity:.6':''}">${t}</p></div>`;};
  const rec=sel.filter(r=>!r.settlement_complete);
  const cand=window.NEO.candidates(races).filter(r=>!selIds.has(r.id));
  const reasonCounts={};races.forEach(r=>window.NEO.reasons(r).forEach(x=>{const k=x.split('（')[0];reasonCounts[k]=(reasonCounts[k]||0)+1;}));
@@ -315,7 +329,7 @@ DATA.then(d=>{
  const twHtml=(tw&&tw.races>0)?`<div style="margin:8px 0;padding:8px 10px;border:1px solid rgba(56,189,248,.3);border-radius:6px;background:rgba(15,23,42,.55);font-size:12px"><b style="color:#7DD3FC">3系統リアル対決（前方 ${tw.races}R）</b><div class="chips" style="margin-top:4px"><span class="chip">オッズ通り 単勝${tw.market_only.win_roi_pct??'—'}% / 3連複${tw.market_only.trio6_roi_pct??'—'}%</span><span class="chip" style="color:#34D399">馬玄純粋(オッズ無視) 単勝${tw.v35_pure.win_roi_pct??'—'}% / 3連複${tw.v35_pure.trio6_roi_pct??'—'}%</span><span class="chip" style="color:#FDE68A">馬玄v35統合 単勝${tw.v35_hybrid.win_roi_pct??'—'}% / 3連複${tw.v35_hybrid.trio6_roi_pct??'—'}%</span></div></div>`:'';
  const ab=d.v35_ab_comparison;
  const abHtml=(ab&&((ab.option_a_production&&ab.option_a_production.races>0)||(ab.option_b_shadow&&ab.option_b_shadow.races>0)))?`<div style="margin:8px 0;padding:8px 10px;border:1px solid rgba(250,204,21,.3);border-radius:6px;background:rgba(15,23,42,.55);font-size:12px"><b style="color:#FDE68A">トリガミ対策 案A（本番）vs 案B（シャドウ）前方比較</b><div class="chips" style="margin-top:4px"><span class="chip" style="color:#FDE68A">案A本番(本線>=4.0倍) ${ab.option_a_production.races}R 的中${ab.option_a_production.hit_pct??'—'}% / ROI ${ab.option_a_production.roi_pct??'—'}% / トリガミ${ab.option_a_production.trigami_pct??'—'}% / DD -${(ab.option_a_production.max_dd_yen||0).toLocaleString()}円</span><span class="chip" style="color:#7DD3FC">案Bシャドウ(<6.0倍カット) ${ab.option_b_shadow.races}R 的中${ab.option_b_shadow.hit_pct??'—'}% / ROI ${ab.option_b_shadow.roi_pct??'—'}% / トリガミ${ab.option_b_shadow.trigami_pct??'—'}% / DD -${(ab.option_b_shadow.max_dd_yen||0).toLocaleString()}円</span></div></div>`:'';
- const summaryHtml=`<div class="chips"><span class="chip" style="color:#38BDF8;font-weight:700">💎厳選 ${sel.length}R（1位💎／2位🥇／3位🥈／4-6位🥉）</span><span class="chip">見送り ${races.length-sel.length}R</span><span class="chip">全${races.length}R</span><span class="chip">${d.strict_fixed&&d.strict_fixed.today?'厳選 朝固定 '+(d.strict_fixed.today.fixed_at||'').slice(11,16)+'・日中再選別なし':'厳選 未固定（朝8時確定待ち）'}</span><span class="chip">データ ${(d.generated_at||'').slice(5,16).replace('T',' ')}生成</span></div>`
+ const summaryHtml=`<div class="chips"><span class="chip" style="color:#38BDF8;font-weight:700">💎厳選 ${sel.length}R（1位💎／2位🥇／3位🥈／4-6位🥉）</span><span class="chip">見送り ${races.length-sel.length}R</span><span class="chip">全${races.length}R</span><span class="chip">${d.strict_fixed&&d.strict_fixed.today?(d.strict_fixed.today.odds_mode==='live_sales_odds'?'厳選 実オッズ固定 ':'厳選 固定 ')+(d.strict_fixed.today.fixed_at||'').slice(11,16)+'・直前ブレーキ付':'厳選 実発売オッズ確定待ち（地方10:30〜／中央9時〜）'}</span><span class="chip">データ ${(d.generated_at||'').slice(5,16).replace('T',' ')}生成</span></div>`
   +twHtml+abHtml+`<details><summary class="note">見送り理由・v35.1選別条件</summary><p class="note">${Object.entries(reasonCounts).map(([k,v])=>k+' '+v+'R').join('／')||'なし'}<br>v35.1: Line2は案A（本線推定4.0倍未満のガチガチ戦を丸ごと見送り）を本番採用、案B（推定6.0倍未満の安い目だけカット）をシャドウ並走計測。</p></details>`;
  const candHtml=cand.length?`<div class="label" style="margin-top:18px">候補（厳選外・見送り・参考）</div>`+cand.slice(0,6).map(r=>card(r)+`<p style="color:#EF4444;font-weight:700">⛔ 見送り：${window.NEO.reasons(r).join('／')}</p>`).join(''):'';
  document.getElementById('today').innerHTML=summaryHtml+(rec.length?rec.map(card).join(''):(sel.length?'<p>厳選'+sel.length+'レースは全て確定しました。結果は下のランク枠で確認してください。</p>':'<p><b>厳選0R。</b>条件未達のため全て見送り。</p>'))+candHtml;
